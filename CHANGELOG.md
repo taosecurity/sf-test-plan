@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.2 (unreleased)
+## 0.5.2 (2026-12-17)
 
 This release makes Python 3.11 the minimum, tests it on 3.11 and 3.13, and fixes the small leftovers of the 0.5.1 review.
 
