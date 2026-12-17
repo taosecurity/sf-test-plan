@@ -26,7 +26,7 @@ This release makes Python 3.11 the minimum, tests it on 3.11 and 3.13, and fixes
 ### Changes
 
 - Python 3.11 is the minimum (README, AGENTS.md and the tests say so). Nothing in the code needs 3.11 yet.
-- The test that skips a file-stream name on Linux and macOS now records the skip in `tests/shared/ADOPTION.json`.
+- The test that skips a file-stream name on Linux and macOS now records the skip in `tests/shared/ADOPTION.json`; Windows still runs that case through the tool.
 
 ## 0.5.1 (2026-11-27)
 

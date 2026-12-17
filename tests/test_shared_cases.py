@@ -47,6 +47,8 @@ def _read_bytes(path):
 ADOPTION = load("ADOPTION.json")
 EXIT = ADOPTION["exit_codes"]
 CODES = set(EXIT["ok"]) | set(EXIT["finding"]) | set(EXIT["refuse"])
+# Known limits in ADOPTION.json that hold only off Windows: Windows still runs these cases through the tool.
+OFF_WINDOWS_LIMITS = {"out-stream-colon"}
 
 
 def case_insensitive_fs():
@@ -73,6 +75,8 @@ class Shared(unittest.TestCase):
     def known(self, cid):
         """True (and the reason printed) when the case is a recorded known limit of this tool."""
         why = ADOPTION["known_limits"].get(cid)
+        if why and WINDOWS and cid in OFF_WINDOWS_LIMITS:
+            return False
         if why:
             print(f"known limit {cid}: {why}")
         return bool(why)

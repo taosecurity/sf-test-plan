@@ -91,3 +91,17 @@ class ZipPathText(Base):
         self.assertIn("doesn't exist", err)
         self.assertNotIn("\x1b", out + err)
         self.assertIn("ta\\u001b[2Jb.zip", err)
+
+
+class StreamColonLimit(unittest.TestCase):
+    """The out-stream-colon known limit skips the shared case only off Windows; Windows runs it through the tool."""
+
+    def test_known_limit_holds_only_off_windows(self):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import test_shared_cases as shared
+        case = shared.Shared("known")
+        with mock.patch.object(shared, "WINDOWS", True), redirect_stdout(io.StringIO()):
+            self.assertFalse(case.known("out-stream-colon"))
+            self.assertTrue(case.known("s-long-path-prefix"))
+        with mock.patch.object(shared, "WINDOWS", False), redirect_stdout(io.StringIO()):
+            self.assertTrue(case.known("out-stream-colon"))
