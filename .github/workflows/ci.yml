@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # SPDX-FileCopyrightText: 2026 Richard Bejtlich
 #
-# Runs the unit tests on Windows and Linux with Python 3.10 and 3.13, builds the release zip on both, and checks
+# Runs the unit tests on Windows and Linux with Python 3.11 and 3.13, builds the release zip on both, and checks
 # that both systems built the same zip, byte for byte. Runs the page script's browser test (tests/page_test.mjs)
 # on Windows with the runner's Chrome. Pushing a version tag (v*) runs the release job, which builds the zip from
 # the tag and publishes the GitHub release once every test job has passed (README, "For developers").
@@ -24,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
-        python: ["3.10", "3.13"]
+        python: ["3.11", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out files as committed (no CRLF on Windows, so both systems zip the same bytes)
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - name: Build the release zip from the tag (fails if the tag, version or CHANGELOG disagree)
         run: python -I build_release.py --tag "$GITHUB_REF_NAME"
       - name: Check the checksums

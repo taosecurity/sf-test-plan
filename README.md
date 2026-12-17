@@ -39,7 +39,7 @@ Broken.testplan.md: 3 groups, 6 checks, 5 smoke; 1 errors, 0 warnings
 
 ## Install (two minutes)
 
-1. Install Python 3.11 or newer from [python.org](https://www.python.org/downloads/). On the first screen of the installer, tick **Add python.exe to PATH**. To check that it worked, open a new Command Prompt and type `python --version`. It should print a version number. (sf-test-plan itself needs Python 3.10 or newer, and is tested on 3.10 and 3.13 on Windows and Linux.)
+1. Install Python 3.11 or newer from [python.org](https://www.python.org/downloads/). On the first screen of the installer, tick **Add python.exe to PATH**. To check that it worked, open a new Command Prompt and type `python --version`. It should print a version number. (sf-test-plan is tested on Python 3.11 and 3.13 on Windows and Linux.)
 2. Download `sf-test-plan-0.5.1.zip` from the [releases page](https://github.com/taosecurity/sf-test-plan/releases) and unpack it anywhere.
 3. Open the unpacked folder in File Explorer, click the address bar at the top, type `cmd` and press Enter. A Command Prompt window opens in that folder, ready for the commands below.
 4. Build the example page with `sf-test-plan build examples\Beacon.testplan.md`, as in the Example above, and open `examples\Beacon.testplan.html` in your browser.
@@ -412,7 +412,7 @@ These are known and left as they are, because they need an unusual setup or have
 
 ## For developers
 
-GitHub Actions runs the unit tests on Windows and Linux with Python 3.10 and 3.13. It also checks that both systems build the same release zip, and it runs the page test with Chrome on Windows.
+GitHub Actions runs the unit tests on Windows and Linux with Python 3.11 and 3.13. It also checks that both systems build the same release zip, and it runs the page test with Chrome on Windows.
 
 - **Release:** pushing a version tag (`v0.5.1`, say) makes GitHub Actions build the zip and its `.sha256` file from the tag with `build_release.py --tag`, once every test job has passed, and publish the release with the CHANGELOG entry as its text. Nobody uploads a release by hand. Locally, `python -I build_release.py` builds the same zip from the last commit.
 - **Unit tests:** `python -I -m unittest discover -s tests`.
