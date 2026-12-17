@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.5.2 (unreleased)
+
+This release makes Python 3.11 the minimum, tests it on 3.11 and 3.13, and fixes the small leftovers of the 0.5.1 review.
+
+### What's new
+
+- sf-test-plan needs Python 3.11 or newer. GitHub Actions now tests Windows and Ubuntu on Python 3.11 and 3.13 (it tested 3.10 and 3.13), and the release job runs on 3.13.
+- `--log` is refused (exit 2, nothing written) when it is a symbolic link, as `--out` already was, because writing through a link would change the file it points to.
+- `check-build --log` is also refused when it names the tested zip taken from the plan's `zip:` line (before, only a zip given with `--tested` was guarded).
+
+### Example
+
+    > sf-test-plan check Demo.testplan.md --log Demo.link.log
+    sf-test-plan: --log Demo.link.log is a symbolic link, so nothing was written. Give the log file another name.
+
+### Fixes
+
+- `check-build` prints the plan's `zip:` path on one line, with control characters as `\uXXXX`, as it already did for the other names.
+- The fragment style sheet styles the fragment's intro section like the full page's header.
+- The release job's CHANGELOG match treats the dots in the version as dots, not as any character.
+- AGENTS.md says that a second `logs` run on the same report needs `--force`, as the code and the README do.
+- Two long README paragraphs are split.
+
+### Changes
+
+- Python 3.11 is the minimum (README, AGENTS.md and the tests say so). Nothing in the code needs 3.11 yet.
+- The test that skips a file-stream name on Linux and macOS now records the skip in `tests/shared/ADOPTION.json`.
+
 ## 0.5.1 (2026-11-27)
 
 This release fixes what the 0.5.0 reviews found, makes the tool refuse more typos before they cost a file, adds a stylesheet for the fragment, and adds a release job to CI.

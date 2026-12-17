@@ -40,7 +40,7 @@ Broken.testplan.md: 3 groups, 6 checks, 5 smoke; 1 errors, 0 warnings
 ## Install (two minutes)
 
 1. Install Python 3.11 or newer from [python.org](https://www.python.org/downloads/). On the first screen of the installer, tick **Add python.exe to PATH**. To check that it worked, open a new Command Prompt and type `python --version`. It should print a version number. (sf-test-plan is tested on Python 3.11 and 3.13 on Windows and Linux.)
-2. Download `sf-test-plan-0.5.1.zip` from the [releases page](https://github.com/taosecurity/sf-test-plan/releases) and unpack it anywhere.
+2. Download `sf-test-plan-0.5.2.zip` from the [releases page](https://github.com/taosecurity/sf-test-plan/releases) and unpack it anywhere.
 3. Open the unpacked folder in File Explorer, click the address bar at the top, type `cmd` and press Enter. A Command Prompt window opens in that folder, ready for the commands below.
 4. Build the example page with `sf-test-plan build examples\Beacon.testplan.md`, as in the Example above, and open `examples\Beacon.testplan.html` in your browser.
 
@@ -245,7 +245,13 @@ Marks saved on the full page are found on the fragment, and the other way round.
 
 ### compare-builds and check-build
 
-After a test round, these say whether the zip you tested is the build you are about to release. `compare-builds` compares the files in two zips. A `.esm`, `.esp` or `.esl` is compared by checksum, and each `.ba2` by what is inside it, so a different archive packing alone is not a difference. Every other file is compared by checksum too, such as an SFSE DLL, an `.ini` or a loose Papyrus script (a `.pex` file outside an archive). In a zip that has a plugin, the files that may change between builds without changing the mod are left out: documents (`.txt`, `.md`, `.pdf` and the like), pictures (`.png`, `.jpg`) and readme and license files with no extension, when they are outside the game's folders, and anywhere a `fomod` folder and the junk files macOS and Windows add (`__MACOSX`, `Thumbs.db`). A document or picture inside a folder the game or a plugin reads from (`Interface`, `SFSE`, `MCM`, `Scripts`, `Textures` and the like, such as `Data/Interface/fontconfig.txt`) is part of the mod and is compared. A zip with no plugin, such as a DLL-only mod, has every file compared. A script, inside an archive or loose, is compared by what it does, so recompiling the same source, which gives the script a new compile time and a new order of its names, is not a difference either. The exit code is 0 when they match and 1 when they differ:
+After a test round, these say whether the zip you tested is the build you are about to release. `compare-builds` compares the files in two zips. A `.esm`, `.esp` or `.esl` is compared by checksum, and each `.ba2` by what is inside it, so a different archive packing alone is not a difference. Every other file is compared by checksum too, such as an SFSE DLL, an `.ini` or a loose Papyrus script (a `.pex` file outside an archive).
+
+In a zip that has a plugin, the files that may change between builds without changing the mod are left out: documents (`.txt`, `.md`, `.pdf` and the like), pictures (`.png`, `.jpg`) and readme and license files with no extension, when they are outside the game's folders, and anywhere a `fomod` folder and the junk files macOS and Windows add (`__MACOSX`, `Thumbs.db`).
+
+A document or picture inside a folder the game or a plugin reads from (`Interface`, `SFSE`, `MCM`, `Scripts`, `Textures` and the like, such as `Data/Interface/fontconfig.txt`) is part of the mod and is compared.
+
+A zip with no plugin, such as a DLL-only mod, has every file compared. A script, inside an archive or loose, is compared by what it does, so recompiling the same source, which gives the script a new compile time and a new order of its names, is not a difference either. The exit code is 0 when they match and 1 when they differ:
 
 ```
 > sf-test-plan compare-builds BeaconMod-0.1.0.zip BeaconMod-0.1.1.zip
@@ -349,7 +355,9 @@ FORMAT.md section 7 lists every key.
 
 `examples\QuestExample.testplan.md` is a plan for a made-up quest mod, Tidewater Errand, whose quest has three stages. It shows how to test a quest honestly:
 
-- Each stage has one check that plays the stage, one check that types `getstage <QuestID>` in the console and says what number to expect, and a `note:` that names the console fix (`setstage <QuestID> <stage>`) for a stage that never starts. A stage you moved by hand is a Fail, so the note says to mark the check that plays that stage Fail on the page. The forced stage still writes its log line, so the plan says to bring the log's marks in with the page's Import button, where a mark set on the page wins over a Pass from the log. For the results row, the plan says to Export from the page after that and give the export to `sf-test-plan import`. The file from `sf-test-plan logs` doesn't hold the marks made on the page, so importing it alone would record the log's Pass.
+- Each stage has one check that plays the stage, one check that types `getstage <QuestID>` in the console and says what number to expect, and a `note:` that names the console fix (`setstage <QuestID> <stage>`) for a stage that never starts. A stage you moved by hand is a Fail, so the note says to mark the check that plays that stage Fail on the page. The forced stage still writes its log line, so the plan says to bring the log's marks in with the page's Import button, where a mark set on the page wins over a Pass from the log.
+
+For the results row, the plan says to Export from the page after that and give the export to `sf-test-plan import`. The file from `sf-test-plan logs` doesn't hold the marks made on the page, so importing it alone would record the log's Pass.
 - The mod writes one `Debug.Trace` line for each stage change, and the plan's `log:` ids point at those lines. The rule file `examples\QuestExample.logrules.json` proves them, and its `order` rule proves that the stages came in the right order.
 - The Log checks group tells the tester to read the quest's stages in the save with `sf-save-reader quests <save> --data <Data folder> --filter <name> --details` (without `--data`, the quests have no names to filter on).
 
@@ -383,7 +391,7 @@ This is what `--verbose` prints for the example plan:
 
 ```
 > sf-test-plan check examples\Beacon.testplan.md --verbose
-[verbose] sf-test-plan 0.5.1, Python 3.13.15, args ['check', 'examples\\Beacon.testplan.md', '--verbose']
+[verbose] sf-test-plan 0.5.2, Python 3.13.15, args ['check', 'examples\\Beacon.testplan.md', '--verbose']
 [verbose] read plan examples\Beacon.testplan.md (1356 characters)
 [verbose] parsed examples\Beacon.testplan.md: title 'Beacon Mod test plan', run 'beacon-0.1.0', 2 setup items, 3 groups, 6 checks (5 smoke), 0 problems
 [verbose]   group 1 'Install and load' (line 13): 1.1 smoke, 1.2 smoke
@@ -414,7 +422,7 @@ These are known and left as they are, because they need an unusual setup or have
 
 GitHub Actions runs the unit tests on Windows and Linux with Python 3.11 and 3.13. It also checks that both systems build the same release zip, and it runs the page test with Chrome on Windows.
 
-- **Release:** pushing a version tag (`v0.5.1`, say) makes GitHub Actions build the zip and its `.sha256` file from the tag with `build_release.py --tag`, once every test job has passed, and publish the release with the CHANGELOG entry as its text. Nobody uploads a release by hand. Locally, `python -I build_release.py` builds the same zip from the last commit.
+- **Release:** pushing a version tag (`v0.5.2`, say) makes GitHub Actions build the zip and its `.sha256` file from the tag with `build_release.py --tag`, once every test job has passed, and publish the release with the CHANGELOG entry as its text. Nobody uploads a release by hand. Locally, `python -I build_release.py` builds the same zip from the last commit.
 - **Unit tests:** `python -I -m unittest discover -s tests`.
 - **Page test:** `node tests\page_test.mjs <page.html> [screenshots folder]` tests the page's script in a browser. It needs Node 22 or newer (for its built-in WebSocket) and Google Chrome on Windows.
 - **Chrome settings:** set `CHROME_PATH` if Chrome is somewhere else. Set `TP_CDP_WAIT` (1 to 600 seconds, default 30) to wait longer for Chrome to start. The test runs Chrome headless with the profile folder `%LOCALAPPDATA%\HeadlessChromeProfile`.

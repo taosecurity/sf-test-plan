@@ -318,7 +318,11 @@ def _refuse_log_over_file(args) -> None:
     if os.path.normcase(args.log) == os.path.normcase(os.devnull):
         return   # the null device empties nothing (--out NUL --log NUL is fine; code review 0.5.1 round 2)
     _refuse_mod_file_name(args.log, f"--log {args.log}", "Give the log file another name")
+    if _is_link(args.log):   # as --out does: writing through a link would change the file it points to
+        raise SetupError(f"--log {args.log} is a symbolic link, so nothing was written. Give the log file another name.")
     named = [(getattr(args, attr, None), what) for attr, what in _LOG_GUARDED]
+    if getattr(args, "func", None) is cmd_check_build and not getattr(args, "tested", None):
+        named.append((_plan_zip_for_log(getattr(args, "plan", None)), "the tested zip named on the plan's zip: line"))
     named += [(p, "one of the plans") for p in getattr(args, "plans", None) or []]
     for path in [getattr(args, "plan", None), getattr(args, "base", None)] + list(getattr(args, "plans", None) or []):
         if path:
@@ -327,6 +331,20 @@ def _refuse_log_over_file(args) -> None:
     for path, what in named:
         if path and _same_file(args.log, path):
             raise SetupError(f"--log {args.log} is {what}, so nothing was written. Give the log file another name.")
+
+
+def _plan_zip_for_log(plan: str | None) -> str | None:
+    """The tested zip check-build takes from the plan's zip: line, for the --log guard; None when there is none
+    (or it is a network path, which is never opened). Any problem with the plan is reported later by the command."""
+    if not plan or not os.path.isfile(plan):
+        return None
+    try:
+        value = parse.parse_file(plan).zip
+        if not value or builds.is_network_path(value):
+            return None
+        return builds.tested_zip_from_plan(plan, value)
+    except Exception:  # noqa: BLE001 - the command itself reports an unreadable plan
+        return None
 
 
 def _default_outputs(args) -> list[tuple[str, str]]:
@@ -603,10 +621,10 @@ def cmd_check_build(args) -> int:
     if args.json:
         return _print_compare(result, True)
     for w in result["warnings"]:
-        print(f"WARNING: {w} The tested zip is {tested}, and the built zip is {args.built}.")
+        print(f"WARNING: {w} The tested zip is {builds.one_line(tested)}, and the built zip is {builds.one_line(args.built)}.")
     if not result["same"]:
-        print(f"The tested zip is not the current build. The tested zip is {tested}, and the built zip is "
-              f"{args.built}. " + " ".join(result["problems"]) +
+        print(f"The tested zip is not the current build. The tested zip is {builds.one_line(tested)}, and the built zip is "
+              f"{builds.one_line(args.built)}. " + " ".join(result["problems"]) +
               " Rebuild the test zip from the current build, or give the plan a new run: and zip:.")
         return 1
     print(builds.ok_line(result))
