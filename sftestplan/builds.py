@@ -57,11 +57,11 @@ class BA2Unreadable(Exception):
 # ---------------------------------------------------------------- zips
 def _open_zip(path: str, which: str) -> zipfile.ZipFile:
     if not os.path.isfile(path):
-        raise SetupError(f"the {which} zip {path} doesn't exist. Give the path to a mod zip.")
+        raise SetupError(f"the {which} zip {one_line(path)} doesn't exist. Give the path to a mod zip.")
     try:
         return zipfile.ZipFile(path)
     except (zipfile.BadZipFile, OSError) as e:
-        raise SetupError(f"can't read the {which} zip {path}: {e}. Give the path to a mod zip.")
+        raise SetupError(f"can't read the {which} zip {one_line(path)}: {e}. Give the path to a mod zip.")
 
 
 def zip_entries(zf: zipfile.ZipFile, every_file: bool = False) -> dict:
@@ -273,10 +273,10 @@ def compare(tested: str, built: str, pins: dict | None = None) -> dict:
     try:
         return _compare(tested, built, pins or {})
     except (zipfile.BadZipFile, zlib.error, lzma.LZMAError, EOFError, NotImplementedError, RuntimeError) as e:
-        raise SetupError(f"can't read a file inside {tested} or {built}: {e}. Check that both are whole, "
+        raise SetupError(f"can't read a file inside {one_line(tested)} or {one_line(built)}: {e}. Check that both are whole, "
                          "unencrypted mod zips.")
     except OSError as e:
-        raise SetupError(f"can't read {tested} or {built}, or write a temporary file: {e.strerror or e}.")
+        raise SetupError(f"can't read {one_line(tested)} or {one_line(built)}, or write a temporary file: {e.strerror or e}.")
 
 
 def one_line(text: str) -> str:

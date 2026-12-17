@@ -616,7 +616,7 @@ def cmd_check_build(args) -> int:
         if not os.path.isfile(args.plan):
             raise SetupError(f"the plan {args.plan} doesn't exist. Give the path to a .testplan.md file.")
         tested = builds.tested_zip_from_plan(args.plan, parse.parse_file(args.plan).zip)
-    log.debug("check-build: tested %s, built %s", tested, args.built)
+    log.debug("check-build: tested %s, built %s", builds.one_line(tested), builds.one_line(args.built))
     result = builds.compare(tested, args.built, pins)
     if args.json:
         return _print_compare(result, True)

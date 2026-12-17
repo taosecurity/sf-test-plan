@@ -81,3 +81,13 @@ class ZipPathText(Base):
         self.assertEqual(code, 1)
         self.assertNotIn("\x1b", out)
         self.assertIn("ta\\u001b[2Jb.zip", out)
+
+    def test_check_build_error_escapes_a_missing_zip_path_from_the_plan(self):
+        # No mock: the zip: line names a file that doesn't exist, so the refusal itself names the path.
+        built = self.zip("built.zip", {"A.txt": b"a"})
+        plan = self.write("p.testplan.md", "# T\nrun: a\nzip: ta\x1b[2Jb.zip\n\n## 1 G\n- [ ] one\n  log: x\n")
+        code, out, err = run("check-build", plan, "--built", built, "--verbose")
+        self.assertEqual(code, 2)
+        self.assertIn("doesn't exist", err)
+        self.assertNotIn("\x1b", out + err)
+        self.assertIn("ta\\u001b[2Jb.zip", err)
