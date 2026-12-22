@@ -1,5 +1,15 @@
 # sf-test-plan: audits
 
+## Release review of 0.6.0 (2026-12-22)
+
+- Code review (`/code-review high`) of the release diff, v0.5.2 onward, in seven rounds on Opus. Rounds 1 to 6 found 9, 12, 5, 1, 1 and 2 blocking problems, and round 7 was clean (0 blocking) on ee353fc.
+- All the blocking problems of rounds 1 to 3 were in `check --source`, an option that tested each log rule against the lines a mod's scripts write. To be right it would have to follow Papyrus types, sums and calls, so it was taken out at 64eadc0 and isn't part of 0.6.0.
+- In `edit`, round 4 found that an id given twice in one option (`--remove 1.2,1.2`) could delete the line after the smoke line (fixed at bae9fd8), and round 6 that `edit insert` refused a group number because a result of an older run named it (fixed at ee353fc). Each fix has a test that failed first.
+- Rounds 5 and 6 each found one problem in the docs: they didn't say that `edit insert` can't see a plain pass in the results file (fixed at ea00430), and PRIVACY.md left out the plan that `edit --write` changes (fixed at ee353fc).
+- Security review (`/security-review`): round 1 on v0.5.2..ee353fc was clean (0 findings).
+- Left as they are, since each ends in a refusal or an odd message and never in a wrong plan: `edit smoke` stops when the results file is broken, a dry run doesn't warn that a read-only or linked plan will be refused, and a `--before` heading typed with closing `#` marks isn't matched.
+- Later hardening, not from this release: `check`, `build` and `edit` print control characters from a wrong `smoke:` value as they are.
+
 ## Release review of 0.5.2 (2026-12-17)
 
 - Code review (`/code-review high`) of the release diff, v0.5.1 onward, in three rounds on Opus. Round 1 found 1 blocking problem: `check-build` printed the plan's `zip:` path raw in its error messages and in `--verbose`, though the CHANGELOG said it was escaped like the other names; fixed at dd4a845 with a test. Round 2 found 1: the out-stream-colon known limit was skipped on Windows as well as on Linux and macOS, which dropped the only end-to-end Windows test of the colon refusal; fixed at 6721f62. Round 3 was clean (0 blocking) on 6721f62.
