@@ -65,7 +65,7 @@ Text right after a group heading is the group's introduction.
 
 ### Problems `check` reports
 
-Each problem has a level (`error` or `warning`), the file, the line number, and a message that says the fix. Control characters are shown as escapes, such as `\u001b`.
+Each problem has a level (`error` or `warning`), the file, the line number, and a message that says the fix. Control characters, tabs and invisible format characters (such as the joiner inside some emoji) are shown as escapes, such as `\u001b`.
 
 | Code | Level | When |
 |---|---|---|
@@ -210,7 +210,7 @@ A Log check (rule 12) with `log:` ids gets one printed line, `<id> log check PAS
 - Every byte outside the change stays as it was: each line keeps its own line ending, and a byte-order mark and a missing last line ending are kept. The plan must be UTF-8. A plan that starts with two byte-order marks is refused (exit 2), here and by every other command that reads it. The file is written to a temporary file in the same folder and then moved into place.
 - `insert`: the group file holds one `## <number> <title>` heading as its first line that isn't blank or a comment, then the group's text and checks, and no other `## ` heading. Blank lines around it are dropped, one blank line is put after it (and before it when the line above isn't blank), and it takes the plan's line ending. A comment in it that never closes is refused.
 - `--before` is a `## ` heading's text (case ignored; a leading `##` is allowed), or a group number. It must name exactly one heading, and that heading can't be on the line where a comment ends.
-- `smoke`: `IDS` are check ids separated by commas (`--add 1.2,3.1`), or by spaces inside quotes (`--add "1.2 3.1"`), and the option can be repeated. Only ordinary checks can be in the smoke test. `--add` changes a `smoke: no` line to `yes`, or adds a `smoke: yes` line; `--remove` deletes the check's `smoke:` lines. A line that holds a comment is refused: edit it by hand. A check that is already as asked gets a note.
+- `smoke`: `IDS` is one check id, or several in quotes, separated by commas or spaces (`--add "1.2,3.1"`). Without the quotes, Windows PowerShell reads the 1.10 of a list as 1.1. The option can be repeated. Only ordinary checks can be in the smoke test. `--add` changes a `smoke: no` line to `yes`, or adds a `smoke: yes` line; `--remove` deletes the check's `smoke:` lines. A line that holds a comment is refused: edit it by hand. A check that is already as asked gets a note.
 - Nothing is written when the new plan has an error (exit 1), when a check that was there would be gone or read differently (its smoke mark aside), or when a check the edit adds would take an id that the plan's results file names for this `run:` (exit 2).
 - The ids in a results file are read from the `notes` of each row that has the plan's `run`, or no `run`, in the form `import` writes (`2.1 fail: ...; 3.1: ...`). An id written some other way isn't seen. `import` names only the fails and the checks with a note, so a plain pass or skip isn't seen either. Don't give a new group the number of a group you deleted under the same `run:`: the page keeps marks by `run:` and id, so it would show the old marks on the new checks.
 - With `--write`, a plan that is a symbolic link, a hard link (the same file has a second name, which would keep the old text), read-only or not a regular file is refused (exit 2).

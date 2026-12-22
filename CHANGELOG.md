@@ -21,11 +21,11 @@ A made-up plan has a step that wraps onto a deeper line. The new `smoke: yes` no
 
 ### Fixes
 
-- Problem messages and error lines now show control characters, such as an escape code from a plan, as escapes like `\u001b`. A message with ordinary text is unchanged. 0.6.0 and 0.5.2 have this problem.
+- Problem messages and error lines now show control characters, such as an escape code from a plan, as escapes like `\u001b`. Tabs (`\t`) and invisible format characters, such as the joiner inside some emoji, are shown the same way. All other text is unchanged. 0.6.0 and 0.5.2 have this problem.
 - `edit smoke --add` gives the new line the indent of the check's other key lines, also when a wrapped step line is indented deeper. 0.6.0 has this problem.
 - `edit --write` now refuses a plan that is a hard link (the same file has a second name), because the other name kept the old text without a word. 0.6.0 has this problem.
 - A plan that starts with two byte order marks is now refused (exit 2) by every command that reads a plan, with a message that says to save it without one. In 0.6.0, `check` accepted such a plan and `edit` then reported that it had no title. 0.5.2's `check` accepted it too, so a plan that passed before can be refused now.
-- README and `--help` now say that several ids are given to `--add` and `--remove` with commas, or with spaces inside quotes, and FORMAT.md says the same. 0.6.0's did not.
+- README, FORMAT.md and `--help` now say to put several ids for `--add` or `--remove` in quotes, such as `"1.2,3.1"`. Without the quotes, Windows PowerShell 5.1 reads the 1.10 of a list as 1.1, so the wrong check changes. 0.6.0's docs did not say so.
 - README now names every file that `--log` refuses, the group file of `edit insert` among them. 0.6.0's list left it out.
 
 ## 0.6.0 (2026-12-22)

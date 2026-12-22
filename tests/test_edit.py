@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -202,6 +203,17 @@ class EditTests(unittest.TestCase):
             code, out, err = self.smoke("--add", "1.1", "--write")
             self.assertEqual(code, 0, out + err)
             self.assertEqual(self.read().splitlines()[-1], want, body)
+
+    def test_a_list_of_ids_is_shown_in_quotes(self):
+        # without the quotes, Windows PowerShell 5.1 hands 1.10,3.1 over as 1.1,3.1, and the wrong check changes
+        texts = {"--help": run("edit", "smoke", "--help")[1]}
+        for name in ("README.md", "FORMAT.md"):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+                texts[name] = f.read()
+        for name, text in texts.items():
+            shown = re.findall(r"(.)\d+\.\d+,\d+\.\d+(.)", text)
+            self.assertTrue(shown, name)
+            self.assertEqual(set(shown), {('"', '"')}, name)
 
     def test_smoke_refusals(self):
         self.write()

@@ -851,7 +851,7 @@ def build_parser() -> argparse.ArgumentParser:
     ins.set_defaults(func=cmd_edit)
     sm = edits.add_parser("smoke", parents=[edit_common], help="add or remove 'smoke: yes' on named checks")
     sm.add_argument("plan")
-    ids_help = "separated by commas (1.2,3.1), or by spaces inside quotes (\"1.2 3.1\")"
+    ids_help = "several in quotes, separated by commas or spaces (\"1.2,3.1\")"
     sm.add_argument("--add", action="append", metavar="IDS", help=f"check ids to put in the smoke test, {ids_help}")
     sm.add_argument("--remove", action="append", metavar="IDS", help=f"check ids to take out of the smoke test, {ids_help}")
     sm.set_defaults(func=cmd_edit)
