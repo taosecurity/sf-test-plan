@@ -1,0 +1,1120 @@
+{
+ "a value of each type": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Bool Property bLit Auto",
+    "Int Property iCount Auto",
+    "String Property sName Auto",
+    "Function A()",
+    "Float f = 0.5",
+    "Actor k = None",
+    "Debug.Trace(\"LAMP: \" + bLit + \", \" + iCount + \", \" + f + \", \" + sName + \", \" + k + \", \" + 5 + \", \" + Self)",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::sName_var": "String", "::iCount_var": "Int", "::bLit_var": "Bool"},
+   "functions": [
+    {
+     "name": "A",
+     "params": [],
+     "locals": [
+      ["::temp0", "actor"],
+      ["::temp1", "String"],
+      ["::temp2", "String"],
+      ["::temp3", "String"],
+      ["::temp4", "String"],
+      ["::temp5", "String"],
+      ["::temp6", "String"],
+      ["::temp7", "String"],
+      ["::temp8", "String"],
+      ["::temp9", "String"],
+      ["::temp10", "String"],
+      ["::temp11", "String"],
+      ["::temp12", "String"],
+      ["::temp13", "String"],
+      ["::temp14", "String"],
+      ["::temp15", "String"],
+      ["::temp16", "String"],
+      ["::temp17", "String"],
+      ["::temp18", "String"],
+      ["::temp19", "String"],
+      ["::nonevar", "None"],
+      ["f", "Float"],
+      ["k", "actor"]
+     ],
+     "code": [
+      ["assign", "ident:f", "float:0.5"],
+      ["cast", "ident:::temp0", "None"],
+      ["assign", "ident:k", "ident:::temp0"],
+      ["cast", "ident:::temp1", "ident:::bLit_var"],
+      ["strcat", "ident:::temp2", "str:'LAMP: '", "ident:::temp1"],
+      ["strcat", "ident:::temp3", "ident:::temp2", "str:', '"],
+      ["cast", "ident:::temp4", "ident:::iCount_var"],
+      ["strcat", "ident:::temp5", "ident:::temp3", "ident:::temp4"],
+      ["strcat", "ident:::temp6", "ident:::temp5", "str:', '"],
+      ["cast", "ident:::temp7", "ident:f"],
+      ["strcat", "ident:::temp8", "ident:::temp6", "ident:::temp7"],
+      ["strcat", "ident:::temp9", "ident:::temp8", "str:', '"],
+      ["strcat", "ident:::temp10", "ident:::temp9", "ident:::sName_var"],
+      ["strcat", "ident:::temp11", "ident:::temp10", "str:', '"],
+      ["cast", "ident:::temp12", "ident:k"],
+      ["strcat", "ident:::temp13", "ident:::temp11", "ident:::temp12"],
+      ["strcat", "ident:::temp14", "ident:::temp13", "str:', '"],
+      ["cast", "ident:::temp15", "int:5"],
+      ["strcat", "ident:::temp16", "ident:::temp14", "ident:::temp15"],
+      ["strcat", "ident:::temp17", "ident:::temp16", "str:', '"],
+      ["cast", "ident:::temp18", "ident:self"],
+      ["strcat", "ident:::temp19", "ident:::temp17", "ident:::temp18"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp19", "int:0"]
+     ]
+    }
+   ]
+  }
+ },
+ "text set in two places": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Bool Property bLit Auto",
+    "Int Property iCount Auto",
+    "String Property sName Auto",
+    "Function A()",
+    "String msg",
+    "If bLit",
+    "msg = \"LAMP: on\"",
+    "Else",
+    "msg = \"LAMP: off\"",
+    "EndIf",
+    "Debug.Trace(msg)",
+    "Debug.Trace(\"LAMP: fixed\")",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::sName_var": "String", "::bLit_var": "Bool", "::iCount_var": "Int"},
+   "functions": [
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::nonevar", "None"], ["msg", "String"]],
+     "code": [
+      ["assign", "ident:msg", "str:''"],
+      ["jmpf", "ident:::bLit_var", "int:3"],
+      ["assign", "ident:msg", "str:'LAMP: on'"],
+      ["jmp", "int:2"],
+      ["assign", "ident:msg", "str:'LAMP: off'"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:msg", "int:0"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "str:'LAMP: fixed'", "int:0"]
+     ]
+    }
+   ]
+  }
+ },
+ "text from a function": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Bool Property bLit Auto",
+    "Int Property iCount Auto",
+    "String Property sName Auto",
+    "Function A()",
+    "Debug.Trace(T())",
+    "Debug.Trace(\"LAMP: state \" + Look() + \" by hand\")",
+    "EndFunction",
+    "String Function T()",
+    "Return \"LAMP: hi\"",
+    "EndFunction",
+    "String Function Look()",
+    "If bLit",
+    "Return \"refilled\"",
+    "EndIf",
+    "Return \"drained\"",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::bLit_var": "Bool", "::sName_var": "String", "::iCount_var": "Int"},
+   "functions": [
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"], ["::temp1", "String"], ["::temp2", "String"]],
+     "code": [
+      ["callmethod", "ident:T", "ident:self", "ident:::temp0"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"],
+      ["callmethod", "ident:Look", "ident:self", "ident:::temp0"],
+      ["strcat", "ident:::temp1", "str:'LAMP: state '", "ident:::temp0"],
+      ["strcat", "ident:::temp2", "ident:::temp1", "str:' by hand'"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp2", "int:0"]
+     ]
+    },
+    {
+     "name": "Look",
+     "params": [],
+     "locals": [],
+     "code": [["jmpf", "ident:::bLit_var", "int:3"], ["return", "str:'refilled'"], ["jmp", "int:1"], ["return", "str:'drained'"]]
+    },
+    {"name": "T", "params": [], "locals": [], "code": [["return", "str:'LAMP: hi'"]]}
+   ]
+  }
+ },
+ "a long text built in steps": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Bool Property bLit Auto",
+    "Int Property iCount Auto",
+    "String Property sName Auto",
+    "Function Say(String asText)",
+    "Debug.Trace(\"LAMP: \" + asText)",
+    "EndFunction",
+    "Function A()",
+    "String msg = \"Report:\"",
+    "msg = msg + \", oil0 \" + iCount",
+    "msg = msg + \", oil1 \" + iCount",
+    "msg = msg + \", oil2 \" + iCount",
+    "msg = msg + \", oil3 \" + iCount",
+    "msg = msg + \", oil4 \" + iCount",
+    "msg = msg + \", oil5 \" + iCount",
+    "msg = msg + \", oil6 \" + iCount",
+    "msg = msg + \", oil7 \" + iCount",
+    "msg = msg + \", oil8 \" + iCount",
+    "msg = msg + \", oil9 \" + iCount",
+    "msg = msg + \", oil10 \" + iCount",
+    "msg = msg + \", oil11 \" + iCount",
+    "msg = msg + \", oil12 \" + iCount",
+    "msg = msg + \", oil13 \" + iCount",
+    "msg = msg + \", oil14 \" + iCount",
+    "msg = msg + \", oil15 \" + iCount",
+    "msg = msg + \", oil16 \" + iCount",
+    "msg = msg + \", oil17 \" + iCount",
+    "msg = msg + \", oil18 \" + iCount",
+    "msg = msg + \", oil19 \" + iCount",
+    "Say(msg)",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::sName_var": "String", "::bLit_var": "Bool", "::iCount_var": "Int"},
+   "functions": [
+    {
+     "name": "Say",
+     "params": [["asText", "String"]],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:asText"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"]
+     ]
+    },
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::temp1", "String"], ["::temp2", "String"], ["::temp3", "String"], ["::nonevar", "None"], ["msg", "String"]],
+     "code": [
+      ["assign", "ident:msg", "str:'Report:'"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil0 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil1 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil2 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil3 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil4 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil5 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil6 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil7 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil8 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil9 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil10 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil11 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil12 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil13 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil14 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil15 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil16 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil17 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil18 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:', oil19 '"],
+      ["cast", "ident:::temp2", "ident:::iCount_var"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["callmethod", "ident:Say", "ident:self", "ident:::nonevar", "ident:msg"]
+     ]
+    }
+   ]
+  }
+ },
+ "a part that is added sometimes": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Bool Property bLit Auto",
+    "Int Property iCount Auto",
+    "String Property sName Auto",
+    "Function A()",
+    "String extra",
+    "If bLit",
+    "extra = \"; refilled\"",
+    "EndIf",
+    "Debug.Trace(\"LAMP: placed \" + iCount + extra)",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::bLit_var": "Bool", "::sName_var": "String", "::iCount_var": "Int"},
+   "functions": [
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::temp0", "String"], ["::temp1", "String"], ["::temp2", "String"], ["::nonevar", "None"], ["extra", "String"]],
+     "code": [
+      ["assign", "ident:extra", "str:''"],
+      ["jmpf", "ident:::bLit_var", "int:3"],
+      ["assign", "ident:extra", "str:'; refilled'"],
+      ["jmp", "int:1"],
+      ["cast", "ident:::temp0", "ident:::iCount_var"],
+      ["strcat", "ident:::temp1", "str:'LAMP: placed '", "ident:::temp0"],
+      ["strcat", "ident:::temp2", "ident:::temp1", "ident:extra"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp2", "int:0"]
+     ]
+    }
+   ]
+  }
+ },
+ "a parameter with text put in front": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Function Say(String asText)",
+    "asText = \"LAMP: \" + asText",
+    "Debug.Trace(asText)",
+    "EndFunction",
+    "Function B()",
+    "Say(\"ready\")",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Say",
+     "params": [["asText", "String"]],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:asText"],
+      ["assign", "ident:asText", "ident:::temp0"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:asText", "int:0"]
+     ]
+    },
+    {
+     "name": "B",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callmethod", "ident:Say", "ident:self", "ident:::nonevar", "str:'ready'"]]
+    }
+   ]
+  }
+ },
+ "a parameter set after the call": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Function Say(String asText)",
+    "Debug.Trace(asText)",
+    "asText = \"Lamp mod: \" + asText",
+    "Debug.Notification(asText)",
+    "EndFunction",
+    "Function A()",
+    "Say(\"ready\")",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Say",
+     "params": [["asText", "String"]],
+     "locals": [["::nonevar", "None"], ["::temp0", "String"]],
+     "code": [
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:asText", "int:0"],
+      ["strcat", "ident:::temp0", "str:'Lamp mod: '", "ident:asText"],
+      ["assign", "ident:asText", "ident:::temp0"],
+      ["callstatic", "ident:debug", "ident:Notification", "ident:::nonevar", "ident:asText"]
+     ]
+    },
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callmethod", "ident:Say", "ident:self", "ident:::nonevar", "str:'ready'"]]
+    }
+   ]
+  }
+ },
+ "a parameter set twice": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Bool Property bLit Auto",
+    "Int Property iCount Auto",
+    "String Property sName Auto",
+    "Function Say(String asText)",
+    "If asText == \"\"",
+    "asText = \"(empty)\"",
+    "EndIf",
+    "If bLit",
+    "asText = asText + \"!\"",
+    "EndIf",
+    "Debug.Trace(\"LAMP: \" + asText)",
+    "EndFunction",
+    "Function A()",
+    "Say(\"ready\")",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::bLit_var": "Bool", "::sName_var": "String", "::iCount_var": "Int"},
+   "functions": [
+    {
+     "name": "Say",
+     "params": [["asText", "String"]],
+     "locals": [["::temp0", "Bool"], ["::nonevar", "None"], ["::temp1", "String"]],
+     "code": [
+      ["cmp_eq", "ident:::temp0", "ident:asText", "str:''"],
+      ["jmpf", "ident:::temp0", "int:3"],
+      ["assign", "ident:asText", "str:'(empty)'"],
+      ["jmp", "int:1"],
+      ["jmpf", "ident:::bLit_var", "int:4"],
+      ["strcat", "ident:::temp1", "ident:asText", "str:'!'"],
+      ["assign", "ident:asText", "ident:::temp1"],
+      ["jmp", "int:1"],
+      ["strcat", "ident:::temp1", "str:'LAMP: '", "ident:asText"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp1", "int:0"]
+     ]
+    },
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callmethod", "ident:Say", "ident:self", "ident:::nonevar", "str:'ready'"]]
+    }
+   ]
+  }
+ },
+ "a function that another script replaces": {
+  "BaseScript": {
+   "source": [
+    "Scriptname BaseScript extends Quest",
+    "Function Say(String s)",
+    "Debug.Trace(\"BASE: \" + s)",
+    "EndFunction",
+    "Function Go()",
+    "Say(\"started\")",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Say",
+     "params": [["S", "String"]],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'BASE: '", "ident:S"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"]
+     ]
+    },
+    {
+     "name": "Go",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callmethod", "ident:Say", "ident:self", "ident:::nonevar", "str:'started'"]]
+    }
+   ]
+  },
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends BaseScript",
+    "Function Say(String s)",
+    "Debug.Trace(\"LAMP: \" + s)",
+    "EndFunction",
+    "Function B()",
+    "Parent.Say(\"lit\")",
+    "EndFunction"
+   ],
+   "extends": "BaseScript",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Say",
+     "params": [["S", "String"]],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:S"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"]
+     ]
+    },
+    {
+     "name": "B",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callparent", "ident:Say", "ident:::nonevar", "str:'lit'"]]
+    }
+   ]
+  }
+ },
+ "an own function named Trace": {
+  "BaseScript": {
+   "source": ["Scriptname BaseScript extends Quest", "Function Trace(String s)", "Debug.Trace(\"LAMP: \" + s)", "EndFunction"],
+   "extends": "Quest",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Trace",
+     "params": [["S", "String"]],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:S"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"]
+     ]
+    }
+   ]
+  },
+  "LampScript": {
+   "source": ["Scriptname LampScript extends BaseScript", "Function Go()", "Trace(\"ready\")", "EndFunction"],
+   "extends": "BaseScript",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Go",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callmethod", "ident:Trace", "ident:self", "ident:::nonevar", "str:'ready'"]]
+    }
+   ]
+  }
+ },
+ "import Debug": {
+  "LampScript": {
+   "source": ["Scriptname LampScript extends Quest", "Import Debug", "Function Go()", "Trace(\"LAMP: ready\")", "EndFunction"],
+   "extends": "Quest",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Go",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "str:'LAMP: ready'", "int:0"]]
+    }
+   ]
+  }
+ },
+ "a line break": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Bool Property bLit Auto",
+    "Int Property iCount Auto",
+    "String Property sName Auto",
+    "Function A()",
+    "Debug.Trace(\"LAMP: report\\nall \" + iCount + \" lamps lit\")",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::bLit_var": "Bool", "::sName_var": "String", "::iCount_var": "Int"},
+   "functions": [
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::temp0", "String"], ["::temp1", "String"], ["::temp2", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["cast", "ident:::temp0", "ident:::iCount_var"],
+      ["strcat", "ident:::temp1", "str:'LAMP: report\\nall '", "ident:::temp0"],
+      ["strcat", "ident:::temp2", "ident:::temp1", "str:' lamps lit'"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp2", "int:0"]
+     ]
+    }
+   ]
+  }
+ },
+ "a log function in another script": {
+  "LampUtil": {
+   "source": ["Scriptname LampUtil", "Function Log(String s) global", "Debug.Trace(\"LAMP: \" + s)", "EndFunction"],
+   "extends": "ScriptObject",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Log",
+     "params": [["S", "String"]],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:S"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"]
+     ]
+    }
+   ]
+  },
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Bool Property bLit Auto",
+    "Int Property iCount Auto",
+    "String Property sName Auto",
+    "Function Log(String s)",
+    "LampUtil.Log(s)",
+    "EndFunction",
+    "Function A()",
+    "Log(\"wick \" + iCount)",
+    "Log(\"ready\")",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::bLit_var": "Bool", "::sName_var": "String", "::iCount_var": "Int"},
+   "functions": [
+    {
+     "name": "Log",
+     "params": [["S", "String"]],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callstatic", "ident:lamputil", "ident:Log", "ident:::nonevar", "ident:S"]]
+    },
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::temp0", "String"], ["::temp1", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["cast", "ident:::temp0", "ident:::iCount_var"],
+      ["strcat", "ident:::temp1", "str:'wick '", "ident:::temp0"],
+      ["callmethod", "ident:Log", "ident:self", "ident:::nonevar", "ident:::temp1"],
+      ["callmethod", "ident:Log", "ident:self", "ident:::nonevar", "str:'ready'"]
+     ]
+    }
+   ]
+  }
+ },
+ "a log function reached through a property": {
+  "LampBase": {
+   "source": ["Scriptname LampBase extends Quest", "Function Log(String s)", "Debug.Trace(\"LAMP: \" + s)", "EndFunction"],
+   "extends": "Quest",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Log",
+     "params": [["S", "String"]],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:S"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"]
+     ]
+    }
+   ]
+  },
+  "LampMain": {"source": ["Scriptname LampMain extends LampBase"], "extends": "LampBase", "variables": {}, "functions": []},
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "LampMain Property Keeper Auto Const",
+    "Function A()",
+    "Keeper.Log(\"refilled\")",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::Keeper_var": "lampmain"},
+   "functions": [
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callmethod", "ident:Log", "ident:::Keeper_var", "ident:::nonevar", "str:'refilled'"]]
+    }
+   ]
+  }
+ },
+ "a property of the script it extends": {
+  "BaseScript": {
+   "source": ["Scriptname BaseScript extends Quest", "String Property Prefix = \"OIL: \" Auto Const"],
+   "extends": "Quest",
+   "variables": {"::Prefix_var": "String"},
+   "functions": []
+  },
+  "LampScript": {
+   "source": ["Scriptname LampScript extends BaseScript", "Function A()", "Debug.Trace(Prefix + \"filled\")", "EndFunction"],
+   "extends": "BaseScript",
+   "variables": {},
+   "functions": [
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "ident:::Prefix_var", "str:'filled'"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"]
+     ]
+    }
+   ]
+  }
+ },
+ "the other trace functions": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Bool Property bLit Auto",
+    "Int Property iCount Auto",
+    "String Property sName Auto",
+    "Function A()",
+    "Debug.TraceSelf(Self, \"Init\", \"lamp ready\")",
+    "Debug.TraceStack(\"LAMP: stack\")",
+    "Debug.TraceFunction(\"LAMP: function\")",
+    "Debug.TraceConditional(\"LAMP: only \" + iCount, bLit)",
+    "Debug.TraceAndBox(\"LAMP: box\")",
+    "Debug.TraceUser(\"Lamp\", \"LAMP: own log\")",
+    "Debug.Notification(\"LAMP: shown\")",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::sName_var": "String", "::bLit_var": "Bool", "::iCount_var": "Int"},
+   "functions": [
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::temp0", "ScriptObject"], ["::nonevar", "None"], ["::temp1", "String"], ["::temp2", "String"], ["::temp3", "Bool"]],
+     "code": [
+      ["cast", "ident:::temp0", "ident:self"],
+      ["callstatic", "ident:debug", "ident:TraceSelf", "ident:::nonevar", "ident:::temp0", "str:'Init'", "str:'lamp ready'"],
+      ["callstatic", "ident:debug", "ident:TraceStack", "ident:::nonevar", "str:'LAMP: stack'", "int:0"],
+      ["callstatic", "ident:debug", "ident:TraceFunction", "ident:::nonevar", "str:'LAMP: function'", "int:0"],
+      ["cast", "ident:::temp1", "ident:::iCount_var"],
+      ["strcat", "ident:::temp2", "str:'LAMP: only '", "ident:::temp1"],
+      ["callstatic", "ident:debug", "ident:TraceConditional", "ident:::nonevar", "ident:::temp2", "ident:::bLit_var", "int:0"],
+      ["callstatic", "ident:debug", "ident:TraceAndBox", "ident:::nonevar", "str:'LAMP: box'", "int:0"],
+      ["callstatic", "ident:debug", "ident:TraceUser", "ident:::temp3", "str:'Lamp'", "str:'LAMP: own log'", "int:0"],
+      ["callstatic", "ident:debug", "ident:Notification", "ident:::nonevar", "str:'LAMP: shown'"]
+     ]
+    }
+   ]
+  }
+ },
+ "a float parameter": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Function Report(String asName, Float afAmount)",
+    "Debug.Trace(\"LAMP: \" + asName + \" \" + afAmount)",
+    "EndFunction",
+    "Function A()",
+    "Report(\"oil\", 5)",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Report",
+     "params": [["asName", "String"], ["afAmount", "Float"]],
+     "locals": [["::temp0", "String"], ["::temp1", "String"], ["::temp2", "String"], ["::temp3", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:asName"],
+      ["strcat", "ident:::temp1", "ident:::temp0", "str:' '"],
+      ["cast", "ident:::temp2", "ident:afAmount"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp3", "int:0"]
+     ]
+    },
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::temp4", "Float"], ["::nonevar", "None"]],
+     "code": [
+      ["cast", "ident:::temp4", "int:5"],
+      ["callmethod", "ident:Report", "ident:self", "ident:::nonevar", "str:'oil'", "ident:::temp4"]
+     ]
+    }
+   ]
+  }
+ },
+ "a parameter counted down": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Function Left(Int aiCount)",
+    "aiCount -= 1",
+    "Debug.Trace(\"LAMP: left \" + aiCount)",
+    "EndFunction",
+    "Function A()",
+    "Left(5)",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Left",
+     "params": [["aiCount", "Int"]],
+     "locals": [["::temp0", "Int"], ["::temp1", "String"], ["::temp2", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["isub", "ident:::temp0", "ident:aiCount", "int:1"],
+      ["assign", "ident:aiCount", "ident:::temp0"],
+      ["cast", "ident:::temp1", "ident:aiCount"],
+      ["strcat", "ident:::temp2", "str:'LAMP: left '", "ident:::temp1"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp2", "int:0"]
+     ]
+    },
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callmethod", "ident:Left", "ident:self", "ident:::nonevar", "int:5"]]
+    }
+   ]
+  }
+ },
+ "a sum before the text": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Bool Property bLit Auto",
+    "Int Property iCount Auto",
+    "String Property sName Auto",
+    "Function Say(String asText)",
+    "Debug.Trace(\"LAMP: \" + asText)",
+    "EndFunction",
+    "Function A()",
+    "Say(iCount + 1 + \" lamps\")",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::sName_var": "String", "::bLit_var": "Bool", "::iCount_var": "Int"},
+   "functions": [
+    {
+     "name": "Say",
+     "params": [["asText", "String"]],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:asText"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"]
+     ]
+    },
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::temp1", "Int"], ["::temp2", "String"], ["::temp3", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["iadd", "ident:::temp1", "ident:::iCount_var", "int:1"],
+      ["cast", "ident:::temp2", "ident:::temp1"],
+      ["strcat", "ident:::temp3", "ident:::temp2", "str:' lamps'"],
+      ["callmethod", "ident:Say", "ident:self", "ident:::nonevar", "ident:::temp3"]
+     ]
+    }
+   ]
+  }
+ },
+ "a log function called by name": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Function Say(String asText)",
+    "Debug.Trace(\"LAMP: \" + asText)",
+    "EndFunction",
+    "Function A()",
+    "Var[] args = new Var[1]",
+    "args[0] = \"late\"",
+    "CallFunctionNoWait(\"Say\", args)",
+    "Say(\"ready\")",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Say",
+     "params": [["asText", "String"]],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:asText"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"]
+     ]
+    },
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::temp1", "Var[]"], ["::temp2", "Var"], ["::temp3", "Var"], ["::nonevar", "None"], ["args", "Var[]"]],
+     "code": [
+      ["array_create", "ident:::temp1", "int:1"],
+      ["assign", "ident:args", "ident:::temp1"],
+      ["cast", "ident:::temp3", "str:'late'"],
+      ["assign", "ident:::temp2", "ident:::temp3"],
+      ["array_setelement", "ident:args", "int:0", "ident:::temp2"],
+      ["callmethod", "ident:CallFunctionNoWait", "ident:self", "ident:::nonevar", "str:'Say'", "ident:args"],
+      ["callmethod", "ident:Say", "ident:self", "ident:::nonevar", "str:'ready'"]
+     ]
+    }
+   ]
+  }
+ },
+ "a log function that nothing calls": {
+  "LampScript": {
+   "source": ["Scriptname LampScript extends Quest", "Function Say(String asText)", "Debug.Trace(\"LAMP: \" + asText)", "EndFunction"],
+   "extends": "Quest",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Say",
+     "params": [["asText", "String"]],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:asText"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"]
+     ]
+    }
+   ]
+  }
+ },
+ "a log function that calls itself": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Function Say(String s, Int n)",
+    "Debug.Trace(\"LAMP: \" + s)",
+    "If n > 0",
+    "Say(s + \"!\", n - 1)",
+    "EndIf",
+    "EndFunction",
+    "Function A()",
+    "Say(\"ready\", 2)",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {},
+   "functions": [
+    {
+     "name": "Say",
+     "params": [["S", "String"], ["n", "Int"]],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"], ["::temp1", "Bool"], ["::temp2", "Int"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:S"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"],
+      ["cmp_gt", "ident:::temp1", "ident:n", "int:0"],
+      ["jmpf", "ident:::temp1", "int:5"],
+      ["strcat", "ident:::temp0", "ident:S", "str:'!'"],
+      ["isub", "ident:::temp2", "ident:n", "int:1"],
+      ["callmethod", "ident:Say", "ident:self", "ident:::nonevar", "ident:::temp0", "ident:::temp2"],
+      ["jmp", "int:1"]
+     ]
+    },
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callmethod", "ident:Say", "ident:self", "ident:::nonevar", "str:'ready'", "int:2"]]
+    }
+   ]
+  }
+ },
+ "a loop": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Bool Property bLit Auto",
+    "Int Property iCount Auto",
+    "String Property sName Auto",
+    "Function A()",
+    "String msg = \"LAMP:\"",
+    "Int i = 0",
+    "While i < iCount",
+    "msg = msg + \" \" + i",
+    "i += 1",
+    "EndWhile",
+    "Debug.Trace(msg)",
+    "Debug.Trace(\"LAMP: both \" + (bLit && iCount > 1))",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::sName_var": "String", "::bLit_var": "Bool", "::iCount_var": "Int"},
+   "functions": [
+    {
+     "name": "A",
+     "params": [],
+     "locals": [
+      ["::temp0", "Bool"],
+      ["::nonevar", "None"],
+      ["::temp5", "Bool"],
+      ["msg", "String"],
+      ["I", "Int"],
+      ["::temp1", "String"],
+      ["::temp2", "String"],
+      ["::temp3", "String"],
+      ["::temp4", "Int"]
+     ],
+     "code": [
+      ["assign", "ident:msg", "str:'LAMP:'"],
+      ["assign", "ident:I", "int:0"],
+      ["cmp_lt", "ident:::temp0", "ident:I", "ident:::iCount_var"],
+      ["jmpf", "ident:::temp0", "int:8"],
+      ["strcat", "ident:::temp1", "ident:msg", "str:' '"],
+      ["cast", "ident:::temp2", "ident:I"],
+      ["strcat", "ident:::temp3", "ident:::temp1", "ident:::temp2"],
+      ["assign", "ident:msg", "ident:::temp3"],
+      ["iadd", "ident:::temp4", "ident:I", "int:1"],
+      ["assign", "ident:I", "ident:::temp4"],
+      ["jmp", "int:-8"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:msg", "int:0"],
+      ["cast", "ident:::temp5", "ident:::bLit_var"],
+      ["jmpf", "ident:::temp5", "int:3"],
+      ["cmp_gt", "ident:::temp0", "ident:::iCount_var", "int:1"],
+      ["cast", "ident:::temp5", "ident:::temp0"],
+      ["cast", "ident:::temp1", "ident:::temp5"],
+      ["strcat", "ident:::temp2", "str:'LAMP: both '", "ident:::temp1"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp2", "int:0"]
+     ]
+    }
+   ]
+  }
+ },
+ "states and a property's own function": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Int iOil",
+    "Function Say(String asText)",
+    "Debug.Trace(\"LAMP: \" + asText)",
+    "EndFunction",
+    "Int Property Oil",
+    "Int Function Get()",
+    "Return iOil",
+    "EndFunction",
+    "Function Set(Int aiNew)",
+    "Debug.Trace(\"LAMP: oil \" + iOil + \" -> \" + aiNew)",
+    "iOil = aiNew",
+    "EndFunction",
+    "EndProperty",
+    "Event OnQuestInit()",
+    "Say(\"init\")",
+    "EndEvent",
+    "State Lit",
+    "Event OnQuestInit()",
+    "Say(\"init while lit\")",
+    "EndEvent",
+    "EndState"
+   ],
+   "extends": "Quest",
+   "variables": {"iOil": "Int"},
+   "functions": [
+    {"name": "Oil.get", "params": [], "locals": [], "code": [["return", "ident:iOil"]]},
+    {
+     "name": "Oil.set",
+     "params": [["aiNew", "Int"]],
+     "locals": [
+      ["::temp1", "String"],
+      ["::temp2", "String"],
+      ["::temp3", "String"],
+      ["::temp4", "String"],
+      ["::temp5", "String"],
+      ["::nonevar", "None"]
+     ],
+     "code": [
+      ["cast", "ident:::temp1", "ident:iOil"],
+      ["strcat", "ident:::temp2", "str:'LAMP: oil '", "ident:::temp1"],
+      ["strcat", "ident:::temp3", "ident:::temp2", "str:' -> '"],
+      ["cast", "ident:::temp4", "ident:aiNew"],
+      ["strcat", "ident:::temp5", "ident:::temp3", "ident:::temp4"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp5", "int:0"],
+      ["assign", "ident:iOil", "ident:aiNew"]
+     ]
+    },
+    {
+     "name": "Say",
+     "params": [["asText", "String"]],
+     "locals": [["::temp0", "String"], ["::nonevar", "None"]],
+     "code": [
+      ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:asText"],
+      ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"]
+     ]
+    },
+    {
+     "name": "OnQuestInit",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callmethod", "ident:Say", "ident:self", "ident:::nonevar", "str:'init'"]]
+    },
+    {
+     "name": "OnQuestInit",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callmethod", "ident:Say", "ident:self", "ident:::nonevar", "str:'init while lit'"]]
+    }
+   ]
+  }
+ },
+ "a script without log calls": {
+  "LampScript": {
+   "source": [
+    "Scriptname LampScript extends Quest",
+    "Bool Property bLit Auto",
+    "Int Property iCount Auto",
+    "String Property sName Auto",
+    "Function A()",
+    "Debug.Notification(\"LAMP: shown\")",
+    "EndFunction"
+   ],
+   "extends": "Quest",
+   "variables": {"::bLit_var": "Bool", "::sName_var": "String", "::iCount_var": "Int"},
+   "functions": [
+    {
+     "name": "A",
+     "params": [],
+     "locals": [["::nonevar", "None"]],
+     "code": [["callstatic", "ident:debug", "ident:Notification", "ident:::nonevar", "str:'LAMP: shown'"]]
+    }
+   ]
+  }
+ }
+}

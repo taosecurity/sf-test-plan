@@ -13,7 +13,7 @@ import stat
 import sys
 import tempfile
 
-from . import builds, edit, model, ngplus, parse, render, results, rules, style
+from . import builds, edit, loglines, model, ngplus, parse, render, results, rules, style
 from .model import SetupError
 
 log = logging.getLogger("sf-test-plan")
@@ -72,8 +72,20 @@ def _parse_with_style(args, rule_ids: set[str] | None) -> model.Plan:
 
 
 def cmd_check(args) -> int:
-    plan = _parse_with_style(args, _rule_ids(args))
-    return _report(plan)
+    if not args.scripts:
+        return _report(_parse_with_style(args, _rule_ids(args)))
+    if not args.rules:
+        raise SetupError("--scripts needs --rules FILE: it shows that file's rules beside the scripts' log lines.")
+    rule_file = parse.load_rule_file(args.rules)
+    if rule_file.get("logs"):
+        raise SetupError(f"{args.rules} has 'logs', so its rules are for other logs than the Papyrus log, which is "
+                         "the only log --scripts can compare with. Leave --scripts out for this rule file.")
+    plan = _parse_with_style(args, parse.rule_ids_of(rule_file, args.rules))
+    found = loglines.read(args.scripts)
+    code = _report(plan)
+    for line in loglines.report(rule_file, args.scripts, found):
+        print(line)
+    return code             # the lines are for the reader: they never change the exit code
 
 
 def _load_for_page(args):
@@ -805,6 +817,9 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("check", parents=[common], help="check the plan for mistakes, without writing a page")
     c.add_argument("plan")
     c.add_argument("--rules", metavar="FILE", help="papyrus-log-check rule file: check the log: ids against it")
+    c.add_argument("--scripts", action="append", metavar="DIR",
+                   help="with --rules: list the log lines of the compiled scripts (.pex) in this folder and its "
+                        "subfolders beside each rule, to compare by eye; repeat for more folders")
     c.add_argument("--style", metavar="FILE", help=style_help)
     c.set_defaults(func=cmd_check)
 
