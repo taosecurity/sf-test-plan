@@ -68,7 +68,7 @@ def insert_group(text: str, group_text: str, before: str, plan_path: str, group_
     """text with the group of group_text put before the heading `before`, in the plan's own line endings."""
     at = _find_heading(text, before, plan_path) - 1
     lines = split_lines(text)
-    if not lines[at].lstrip("\ufeff \t").startswith("##"):
+    if parse._lines("".join(lines[:at]))[1]:     # a comment is still open where the group would go
         raise SetupError(f"{plan_path}:{at + 1}: a comment ends on the line of this heading, so the new group would land "
                          "inside the comment. Put the heading on a line of its own first.")
     glines, unclosed = parse._lines(group_text)
@@ -95,10 +95,8 @@ def insert_group(text: str, group_text: str, before: str, plan_path: str, group_
 # ---------------------------------------------------------------- smoke marks
 
 def split_ids(values: list[str] | None) -> list[str]:
-    out: list[str] = []
-    for v in values or []:
-        out += [x for x in re.split(r"[,\s]+", v) if x and x not in out]
-    return out
+    """The ids of an option given once or more, each id once."""
+    return list(dict.fromkeys(x for v in values or [] for x in re.split(r"[,\s]+", v) if x))
 
 
 def change_smoke(text: str, plan: Plan, add: list[str], remove: list[str], path: str) -> tuple[str, list[str]]:

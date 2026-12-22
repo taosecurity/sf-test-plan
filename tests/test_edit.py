@@ -103,6 +103,14 @@ class EditTests(unittest.TestCase):
         self.assertIn("a comment ends on the line of this heading", err)
         self.assertEqual(self.read(), before)
 
+    def test_insert_sees_a_comment_that_holds_an_old_heading(self):
+        self.write(PLAN + ["<!-- old notes", "## 8 Old -->## 9 Late", "- [ ] Look."])
+        before = self.read()
+        code, _, err = self.insert("9", "--write")
+        self.assertEqual(code, 2)
+        self.assertIn("a comment ends on the line of this heading", err)
+        self.assertEqual(self.read(), before)
+
     def test_insert_with_a_used_number_fails_check(self):
         self.write()
         before = self.read()
@@ -147,6 +155,20 @@ class EditTests(unittest.TestCase):
                 want.insert(want.index("  log: loaded"), "  smoke: yes")
                 del want[want.index("  smoke: yes")]
                 self.assertEqual(self.read(), eol.join(want) + (eol if last else ""))
+
+    def test_smoke_counts_a_repeated_id_once(self):
+        # the line after 1.1's smoke line is blank, so nothing else would notice that it went too
+        plan = PLAN[:8] + [""] + PLAN[8:]
+        for ids in ("1.1,1.1", "1.1 1.1"):
+            self.write(plan)
+            code, out, err = self.smoke("--remove", ids, "--write")
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(self.read(), "\n".join(plan[:7] + plan[8:]) + "\n")
+        self.write(plan)
+        code, out, err = self.smoke("--add", "1.2,1.2", "--add", "1.2", "--write")
+        self.assertEqual(code, 0, out + err)
+        at = plan.index("  log: loaded")
+        self.assertEqual(self.read(), "\n".join(plan[:at] + ["  smoke: yes"] + plan[at:]) + "\n")
 
     def test_smoke_at_the_end_of_a_file_with_no_line_ending(self):
         plan = PLAN[:8]
