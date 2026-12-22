@@ -179,7 +179,7 @@ Beacon.testplan.md: 4 groups, 7 checks, 5 smoke; 0 errors, 0 warnings
 Dry run: nothing was written. Add --write to make the change.
 ```
 
-`--before` takes the heading's text or a group number. A group keeps the number you give it, so no saved mark moves to another step. `edit smoke` adds `smoke: yes` to checks and takes it off others (after the insert above was made with `--write`):
+`--before` takes the heading's text or a group number. The checks that are already there keep their ids, so their saved marks stay with them. Give the new group a number that no group has had under this `run:`. `edit smoke` adds `smoke: yes` to checks and takes it off others (after the insert above was made with `--write`):
 
 ```
 > sf-test-plan edit smoke Beacon.testplan.md --add 4.1 --remove 1.2 --write
@@ -205,7 +205,7 @@ Beacon.testplan.md: 4 groups, 7 checks, 5 smoke; 0 errors, 0 warnings
 Written: Beacon.testplan.md
 ```
 
-`edit` writes nothing when the plan would then have an error, when a check that was there would change or get another id, or when a new check would take an id that the plan's results file already names. It reads those ids from the results notes that `import` writes (`2.1 fail: ...; 3.1: ...`), so an id mentioned in notes you typed in some other form isn't seen. FORMAT.md section 8 has the rest.
+`edit` writes nothing when the plan would then have an error, when a check that was there would change or get another id, or when a new check would take an id that the plan's results file already names. It reads those ids from the results notes that `import` writes (`2.1 fail: ...; 3.1: ...`), so an id mentioned in notes you typed in some other form isn't seen. Those notes name only the fails and the steps with a note, so `edit` can't see a plain pass or skip. If you delete a tested group and use its number again under the same `run:`, the page shows the old marks on the new checks. FORMAT.md section 8 has the rest.
 
 ### import
 
