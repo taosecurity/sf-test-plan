@@ -164,7 +164,7 @@ and `Beacon.logrules.json`, and a plan named `Cool.Mod.txt` gives the mod name "
 files `Cool.Mod.txt.html`, `Cool.Mod.txt.logrules.json` and `Cool.Mod.txt.results.json`.
 
 Exit codes: 0 done (warnings allowed; `--help` always exits 0; `compare-builds` and `check-build`: the plugins, scripts and other files are the same); 1 the plan has errors (printed as `file:line: error code: message`; `compare-builds` and `check-build`: they differ); 2 bad
-input or setup (a file can't be read or written, a folder given where a file belongs, bad JSON, a marks file in another format, a wrong option).
+input or setup (a file can't be read or written, a folder given where a file belongs, bad JSON, a marks file in another format, a wrong option, an edit that `edit` refused).
 
 Logs: add `--verbose` to print details on stderr, or `--log FILE` to write them to a file. Ask the user for that log
 when something goes wrong.
@@ -172,7 +172,7 @@ when something goes wrong.
 ## 8. Limits
 
 - It never uploads anything and makes no network connections; the page loads nothing from the internet.
-- Only `edit --write` changes an existing plan file (`new --force` replaces one). `import` only adds a row to the results file and refuses to overwrite a broken one.
+- Only `edit --write` changes an existing plan file (`new --force` and `ngplus --force` replace one). `import` only adds a row to the results file and refuses to overwrite a broken one.
 - Marks live in the browser's local storage for that page file. A private window keeps them only until the tab
   closes. Marks are kept per plan (its folder and file name, mod and run) and by step number, so give a new build
   that changes its steps a new `run:`. Rebuilds of a plan in the same browser share them, and

@@ -1,4 +1,4 @@
-"""The shared New Game+ plan (FORMAT.md rule 14 and section 8): the base plan's crossing checks, then one group per
+"""The shared New Game+ plan (FORMAT.md rule 14): the base plan's crossing checks, then one group per
 mod that has its own `## New Game+` checks, with group numbers fixed by an order file so saved marks never move."""
 from __future__ import annotations
 

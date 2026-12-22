@@ -752,7 +752,7 @@ def cmd_edit(args) -> int:
         raise SetupError(f"the smoke mark of check {', '.join(wrong)} didn't change (a comment may be in the way), "
                          "so nothing was written. Edit it by hand.")
     added = {c.id for c in new.checks()} - {c.id for c in old.checks()}
-    taken = sorted(added & edit.recorded_ids(results.load_results(args.plan)))
+    taken = sorted(added & edit.recorded_ids(results.load_results(args.plan), new.run))
     if taken:
         raise SetupError(f"the results file already records a result for step {', '.join(taken)}, so a new check "
                          "can't take that id. Give the new group a number no result names.")

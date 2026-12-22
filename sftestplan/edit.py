@@ -182,9 +182,11 @@ def moved_checks(old: Plan, new: Plan, smoke_ids: list[str]) -> list[str]:
     return bad
 
 
-def recorded_ids(rows: list[dict]) -> set[str]:
-    """The check ids that a results file's notes name ("1.2 fail: ...; 2.1: ...")."""
-    return {i for r in rows if isinstance(r.get("notes"), str) for i in _RECORDED_ID_RE.findall(r["notes"])}
+def recorded_ids(rows: list[dict], run: str) -> set[str]:
+    """The check ids that the notes of a results file's rows name ("1.2 fail: ...; 2.1: ..."), in the rows of this run
+    and the rows that name no run."""
+    return {i for r in rows if r.get("run") in (None, "", run) and isinstance(r.get("notes"), str)
+            for i in _RECORDED_ID_RE.findall(r["notes"])}
 
 
 def diff(old: str, new: str, path: str) -> list[str]:

@@ -133,7 +133,7 @@ The whole format, every warning and every file sf-test-plan reads or writes are 
 |---|---|
 | 0 | The command finished. Warnings are fine. `--help` always exits 0. For `compare-builds` and `check-build`, 0 also means the two zips have the same plugins, scripts and other files. |
 | 1 | The plan has errors (each one is printed with its line number and the fix). For `compare-builds` and `check-build`, 1 means the zips differ. |
-| 2 | A file can't be read or written, or an option is wrong. |
+| 2 | A file can't be read or written, an option is wrong, or `edit` refused the change. |
 
 `build`, `logs` and `rules` never write over the plan or the plan's results file, `logs` never writes over its report and replaces an existing marks file only with `--force`, and `build` never writes over its `--rules` file. They also refuse an output that is a symbolic link, a read-only file or something other than a regular file. In each case the command stops with exit 2, writes nothing, and names the file (from `--out`, `--from` or the default name) and the fix, usually to give another name with `--out`. The null device (`NUL` on Windows, `/dev/null` elsewhere) is allowed as an output. `rules` checks for a link or a read-only file only when it would write, so a linked `--from` file with nothing to add still exits 0.
 
@@ -205,7 +205,7 @@ Beacon.testplan.md: 4 groups, 7 checks, 5 smoke; 0 errors, 0 warnings
 Written: Beacon.testplan.md
 ```
 
-`edit` writes nothing when the plan would then have an error, when a check that was there would change or get another id, or when a new check would take an id that the plan's results file already names. It reads those ids from the results notes that `import` writes (`2.1 fail: ...; 3.1: ...`), so an id mentioned in notes you typed in some other form isn't seen. Those notes name only the fails and the steps with a note, so `edit` can't see a plain pass or skip. If you delete a tested group and use its number again under the same `run:`, the page shows the old marks on the new checks. FORMAT.md section 8 has the rest.
+`edit` writes nothing when the plan would then have an error, when a check that was there would change or get another id, or when a new check would take an id that the plan's results file already names for this `run:`. It reads those ids from the results notes that `import` writes (`2.1 fail: ...; 3.1: ...`), so an id mentioned in notes you typed in some other form isn't seen. Those notes name only the fails and the steps with a note, so `edit` can't see a plain pass or skip. If you delete a tested group and use its number again under the same `run:`, the page shows the old marks on the new checks. FORMAT.md section 8 has the rest.
 
 ### import
 

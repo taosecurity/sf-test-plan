@@ -144,6 +144,14 @@ class EditTests(unittest.TestCase):
         with open(results, "rb") as f:
             self.assertEqual(f.read().decode("utf-8"), rows)
 
+    def test_a_result_of_another_run_does_not_block_the_number(self):
+        for row, code in (({"run": "lamp-0.0.9"}, 0), ({"run": "lamp-0.1.0"}, 2), ({}, 2)):
+            self.write()
+            rows = [{**row, "notes": "2.1 fail: dark"}]
+            self.file("Lamp.testplan.results.json", json.dumps({"format": "sf-test-plan-results/1", "rows": rows}))
+            got, out, err = self.insert("3", "--write")
+            self.assertEqual(got, code, f"{row}: {out}{err}")
+
     def test_smoke_add_and_remove_change_only_those_lines(self):
         for eol in ("\n", "\r\n"):
             for last in (True, False):

@@ -6,7 +6,7 @@ This release changes a test plan by command.
 
 ### What's new
 
-- `edit insert` puts a new group before a heading, and `edit smoke` adds or removes `smoke: yes` on named checks. Both only print the change until you add `--write`, and every other byte of the plan stays the same, line endings included. Nothing is written when the plan would then have an error, a check would move, or a new check would take an id that the results file names.
+- `edit insert` puts a new group before a heading, and `edit smoke` adds or removes `smoke: yes` on named checks. Both only print the change until you add `--write`, and every other byte of the plan stays the same, line endings included. Nothing is written when the plan would then have an error, a check would move, or a new check would take an id that the results file names for the plan's `run:`.
 
 ### Example
 
