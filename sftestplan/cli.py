@@ -13,7 +13,7 @@ import stat
 import sys
 import tempfile
 
-from . import builds, model, ngplus, parse, render, results, rules, style
+from . import builds, edit, model, ngplus, parse, psclines, render, results, rulecheck, rules, style
 from .model import SetupError
 
 log = logging.getLogger("sf-test-plan")
@@ -72,8 +72,20 @@ def _parse_with_style(args, rule_ids: set[str] | None) -> model.Plan:
 
 
 def cmd_check(args) -> int:
-    plan = _parse_with_style(args, _rule_ids(args))
-    return _report(plan)
+    if not args.source:
+        return _report(_parse_with_style(args, _rule_ids(args)))
+    if not args.rules:
+        raise SetupError("--source needs --rules FILE: it tests that file's rules against the scripts.")
+    rule_file = parse.load_rule_file(args.rules)
+    source = psclines.read_source(args.source)
+    plan = _parse_with_style(args, parse.rule_ids_of(rule_file, args.rules))
+    rulecheck.apply(plan, rule_file, args.rules, source)
+    code = _report(plan)
+    print(f"Source: {_count(source.files, 'script')}, {_count(len(source.lines), 'log line')} with text of their own")
+    for x in source.blank:
+        print(f"Not tested: {builds.one_line(x.path)}:{x.line} writes only a value ({builds.one_line(x.show())}), so the "
+              "source doesn't show its text.")
+    return code
 
 
 def _load_for_page(args):
@@ -309,7 +321,8 @@ def _count(n: int, word: str) -> str:
 _LOG_GUARDED = (("plan", "the plan"), ("marks", "the marks file"), ("report", "the report"),
                 ("rules", "the --rules file"), ("style", "the --style file"), ("from_file", "the --from file"),
                 ("tested", "the tested zip"), ("built", "the built zip"), ("pins", "the --pins file"),
-                ("base", "the --base plan"), ("order", "the --order file"), ("out", "the --out file"))
+                ("base", "the --base plan"), ("order", "the --order file"), ("out", "the --out file"),
+                ("group", "the group file"))
 
 
 def _refuse_log_over_file(args) -> None:
@@ -707,6 +720,67 @@ def cmd_ngplus(args) -> int:
     return 0
 
 
+def cmd_edit(args) -> int:
+    """`edit`: a dry run that prints the change; --write makes it, only when the result passes check and no
+    check that was there changes."""
+    rule_ids = _rule_ids(args)
+    st = style.load_style(args.style) if args.style else None
+    parse._read_text(args.plan, "plan")                  # the usual messages for a missing or non-UTF-8 plan
+    try:
+        with open(args.plan, "rb") as f:
+            text = f.read().decode("utf-8")              # not utf-8-sig: a BOM is one of the bytes to keep
+    except OSError as e:
+        raise SetupError(f"can't read the plan {args.plan}: {e.strerror}. Check that you can open it.")
+    old = parse.parse_text(text, args.plan, rule_ids)
+    notes, smoke_ids = [], []
+    if args.edit == "insert":
+        new_text = edit.insert_group(text, parse._read_text(args.group, "group file"), args.before, args.plan,
+                                     args.group)
+    else:
+        add, remove = edit.split_ids(args.add), edit.split_ids(args.remove)
+        if not add and not remove:
+            raise SetupError("give the checks to change with --add, --remove or both, such as --add 1.2.")
+        smoke_ids = add + remove
+        new_text, notes = edit.change_smoke(text, old, add, remove, args.plan)
+    for note in notes:
+        print(note)
+    if new_text == text:
+        print("Nothing to change, so nothing was written.")
+        return 0
+    new = parse.parse_text(new_text, args.plan, rule_ids)
+    if st is not None:
+        style.apply(new, new_text.lstrip("\ufeff"), st)
+    if new.errors():
+        print("The plan as it would be (line numbers are of that text):")
+        _report(new)
+        print("Nothing was written: fix the errors above first.")
+        return 1
+    moved = edit.moved_checks(old, new, smoke_ids)
+    if moved:
+        raise SetupError(f"this edit would change or move check {', '.join(moved)}, so nothing was written. Make "
+                         "the change by hand.")
+    wrong = [c.id for c in new.checks() if c.id in smoke_ids and c.smoke != (c.id in add)]
+    if wrong:
+        raise SetupError(f"the smoke mark of check {', '.join(wrong)} didn't change (a comment may be in the way), "
+                         "so nothing was written. Edit it by hand.")
+    added = {c.id for c in new.checks()} - {c.id for c in old.checks()}
+    taken = sorted(added & edit.recorded_ids(results.load_results(args.plan)))
+    if taken:
+        raise SetupError(f"the results file already records a result for step {', '.join(taken)}, so a new check "
+                         "can't take that id. Give the new group a number no result names.")
+    for line in edit.diff(text, new_text, args.plan):
+        print(line)
+    _report(new)
+    if not args.write:
+        print("Dry run: nothing was written. Add --write to make the change.")
+        return 0
+    _refuse_unsafe_output(args.plan, f"The plan {args.plan}", "Edit a regular, writable copy of it")
+    _write_atomic(args.plan, new_text, "The plan is unchanged. Check that its folder is writable.")
+    log.debug("wrote %s (%d characters)", args.plan, len(new_text))
+    print(f"Written: {args.plan}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog=model.TOOL, description="Turn a Markdown test plan into a checklist page you tick off while playing.")
     p.add_argument("--version", action="version", version=model.TOOL_ID)
@@ -740,6 +814,9 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("check", parents=[common], help="check the plan for mistakes, without writing a page")
     c.add_argument("plan")
     c.add_argument("--rules", metavar="FILE", help="papyrus-log-check rule file: check the log: ids against it")
+    c.add_argument("--source", action="append", metavar="DIR",
+                   help="folder with the mod's .psc files (repeat for several): with --rules, also test each rule "
+                        "against the lines the scripts can write to the log")
     c.add_argument("--style", metavar="FILE", help=style_help)
     c.set_defaults(func=cmd_check)
 
@@ -771,6 +848,24 @@ def build_parser() -> argparse.ArgumentParser:
                         "not with --from, which keeps the file's plugins)")
     r.add_argument("--force", action="store_true", help="replace or update an existing file")
     r.set_defaults(func=cmd_rules)
+
+    ed = sub.add_parser("edit", help="change a plan by command: insert a group, or add and remove smoke marks")
+    edits = ed.add_subparsers(dest="edit", required=True)
+    edit_common = argparse.ArgumentParser(add_help=False, parents=[common])
+    edit_common.add_argument("--write", action="store_true", help="make the change (without it, only print it)")
+    edit_common.add_argument("--rules", metavar="FILE", help="papyrus-log-check rule file, as for check")
+    edit_common.add_argument("--style", metavar="FILE", help=style_help)
+    ins = edits.add_parser("insert", parents=[edit_common], help="put a new group before a heading")
+    ins.add_argument("plan")
+    ins.add_argument("group", help="Markdown file holding one '## <number> <title>' group and its checks")
+    ins.add_argument("--before", required=True, metavar="HEADING",
+                     help="the plan's '## ' heading to put it before (its text, or a group number)")
+    ins.set_defaults(func=cmd_edit)
+    sm = edits.add_parser("smoke", parents=[edit_common], help="add or remove 'smoke: yes' on named checks")
+    sm.add_argument("plan")
+    sm.add_argument("--add", action="append", metavar="IDS", help="check ids to put in the smoke test, such as 1.2,3.1")
+    sm.add_argument("--remove", action="append", metavar="IDS", help="check ids to take out of the smoke test")
+    sm.set_defaults(func=cmd_edit)
 
     n = sub.add_parser("new", parents=[common], help="write a starter plan")
     n.add_argument("plan")

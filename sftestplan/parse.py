@@ -291,6 +291,7 @@ class _Parser:
         c = self.check
         self.lazy = True
         km = _KEY_RE.match(text)
+        c.body.append((n, km.group(1).lower() if km else ""))
         if not km:
             # a wrapped line continues the field above it: the step, its Expect, its note or its log ids
             if self.last_field == "log":

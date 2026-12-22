@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass, field
 
 TOOL = "sf-test-plan"
-VERSION = "0.5.2"
+VERSION = "0.6.0"
 TOOL_ID = f"{TOOL} {VERSION}"
 URL = "https://github.com/taosecurity/sf-test-plan"
 
@@ -62,6 +62,7 @@ class Check:
     line: int = 0
     pinned: bool = False
     logcheck: str = ""      # "Check in the log:" text (FORMAT.md rule 13)
+    body: list[tuple[int, str]] = field(default_factory=list)   # (line, key or "") of each line under it
 
 
 @dataclass

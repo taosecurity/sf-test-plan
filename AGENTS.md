@@ -1,7 +1,7 @@
 # AGENTS.md: sf-test-plan for AI assistants
 
 Plain steps for an AI assistant helping someone use sf-test-plan. Every command here was run once on sf-test-plan
-0.5.2 before release. The [README](README.md) has the full description and [FORMAT.md](FORMAT.md) the exact formats.
+0.6.0 before release. The [README](README.md) has the full description and [FORMAT.md](FORMAT.md) the exact formats.
 
 ## 1. What it is for
 
@@ -21,12 +21,12 @@ it for automated tests, and don't treat its results as proof a mod is safe: it r
 
 ## 3. Install
 
-Download `sf-test-plan-0.5.2.zip` from https://github.com/taosecurity/sf-test-plan/releases and check it against the
+Download `sf-test-plan-0.6.0.zip` from https://github.com/taosecurity/sf-test-plan/releases and check it against the
 `.sha256` file:
 
-    certutil -hashfile sf-test-plan-0.5.2.zip SHA256
+    certutil -hashfile sf-test-plan-0.6.0.zip SHA256
 
-On Linux or macOS: `sha256sum -c sf-test-plan-0.5.2.zip.sha256`. Unpack it anywhere. The commands below run from
+On Linux or macOS: `sha256sum -c sf-test-plan-0.6.0.zip.sha256`. Unpack it anywhere. The commands below run from
 the unpacked folder; `python -I sf_test_plan.py` works everywhere, `.\sf-test-plan.cmd` (Windows, with the `.\`) and
 `./sf-test-plan` (Linux, macOS) are short forms.
 
@@ -49,6 +49,22 @@ It prints `examples/Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 0
 - Build the page (writes `MyMod.testplan.html` next to the plan):
 
       python -I sf_test_plan.py build MyMod.testplan.md
+
+- Add a group to a plan, or change which checks are in the smoke test, without touching anything else. Run it
+  without `--write` first and show the user the printed change:
+
+      python -I sf_test_plan.py edit insert MyMod.testplan.md group.md --before "3 Save and load"
+      python -I sf_test_plan.py edit smoke MyMod.testplan.md --add 2.3 --remove 1.2 --write
+
+  `group.md` holds one `## <number> <title>` group and its checks. Pick a number no group has and no results row
+  names. Exit 1 means the plan would have an error and exit 2 means the edit is refused; neither writes anything.
+
+- Test the rule file against the mod's scripts, before a test round:
+
+      python -I sf_test_plan.py check MyMod.testplan.md --rules MyMod.logrules.json --source Scripts/Source/User
+
+  `rule-no-line`, `rule-value`, `rule-also-matches` and `rule-case` name the rule and the script line. Only
+  `Debug.Trace` is read and values set in the plugin aren't seen, so look at the line before you change a rule.
 
 - After a test round, add the marks file the tester exported to the plan's results, then rebuild to show them:
 
@@ -135,7 +151,8 @@ Run `check` after every edit and fix what it reports before building.
 | Command | Reads | Writes |
 |---|---|---|
 | `build` | the plan; `<plan>.results.json` if present; `--rules` file if given | the page (`--out`, default `<plan>.html`; never the plan, the results file or the `--rules` file, and refuses an output that is a symbolic link, a read-only file or not a regular file) |
-| `check` | the plan; `--rules` file if given | nothing |
+| `check` | the plan; `--rules` file if given; with `--source`, the `.psc` files in those folders and their subfolders | nothing |
+| `edit` | the plan; the group file (`insert`); the plan's results file; `--rules` and `--style` files if given | the plan, only with `--write` (refuses a symbolic link, a read-only file or not a regular file) |
 | `import` | a marks file; the plan; the results file | `<plan>.results.json` (new row first) |
 | `logs` | a papyrus-log-check JSON report; the plan | a marks file (`--out`, default `<report>.marks.json`; never the plan, the report or the results file; an existing file is replaced only with `--force`; and refuses an output that is a symbolic link, a read-only file or not a regular file) |
 | `rules` | the plan; the `--from` rule file if given | a rule file (`--out`, default the `--from` file, else `<plan name>.logrules.json`; refuses to replace a file without `--force`, never writes over the plan or the results file, and refuses an output that is a symbolic link, a read-only file or not a regular file); writes nothing when no id is missing |
@@ -160,7 +177,7 @@ when something goes wrong.
 ## 8. Limits
 
 - It never uploads anything and makes no network connections; the page loads nothing from the internet.
-- It never changes the plan file. `import` only adds a row to the results file and refuses to overwrite a broken one.
+- Only `edit --write` changes an existing plan file (`new --force` replaces one). `import` only adds a row to the results file and refuses to overwrite a broken one.
 - Marks live in the browser's local storage for that page file. A private window keeps them only until the tab
   closes. Marks are kept per plan (its folder and file name, mod and run) and by step number, so give a new build
   that changes its steps a new `run:`. Rebuilds of a plan in the same browser share them, and

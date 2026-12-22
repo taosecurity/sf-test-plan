@@ -90,6 +90,10 @@ Each problem has a level (`error` or `warning`), the file, the line number, and 
 | `style-date` | style file's `level` | (only with `--style` and `iso_dates`) a date isn't written as YYYY-MM-DD |
 | `style-sentence` | style file's `level` | (only with `--style` and `full_sentences`) a step, Expect, note, logcheck, setup item or introduction paragraph isn't a full sentence |
 | `style-banned` | style file's `level` | (only with `--style`) a word or phrase on the style file's `banned` list |
+| `rule-no-line` | warning, or error | (only with `--source`) no log line in the source has a rule's text (see 9) |
+| `rule-value` | warning | (only with `--source`) a rule fits a line only when a value holds text the source doesn't show, or it can't be worked out (see 9) |
+| `rule-also-matches` | warning | (only with `--source`) one line answers for two rules (see 9) |
+| `rule-case` | warning | (only with `--source`) a rule takes true or false in one letter case only (see 9) |
 
 Exit codes for `check` and `build`: 0 = no errors (warnings allowed), 1 = errors, 2 = the file can't be read or the options are wrong.
 
@@ -201,3 +205,37 @@ A Log check (rule 12) with `log:` ids gets one printed line, `<id> log check PAS
 - Dates and banned words are looked for in every line except the data key lines (`run:`, `mod:`, `version:`, `zip:`, `ngplus:`, `smoke:`, `log:`, `id:`) and comments; fenced ```` ``` ```` code blocks, text in `` `code` `` spans, link targets and `<https://...>` links are skipped. The rules cover ordinary checks, Log checks and New Game+ checks alike, while `smoke` counts only the checks on the page.
 - An unknown key (also inside `smoke` or a `banned` object), a value of the wrong type, `min` more than `max`, a negative count, an empty banned word, a bad `format`, or a file that isn't JSON is exit 2, with a message naming the key. `build` also refuses an `--out` that is the style file.
 - `examples/style.json` is a made-up example; `examples/Beacon.testplan.md` passes it.
+
+## 8. Editing a plan (`edit`)
+
+`edit insert <plan> <group file> --before HEADING` and `edit smoke <plan> [--add IDS] [--remove IDS]` change a plan file. Both take `--write`, `--rules`, `--style`, `--verbose` and `--log`.
+
+- Without `--write` the command prints the change as a unified diff and the `check` summary of the new text, and writes nothing.
+- Every byte outside the change stays as it was: each line keeps its own line ending, and a byte-order mark and a missing last line ending are kept. The plan must be UTF-8. The file is written to a temporary file in the same folder and then moved into place.
+- `insert`: the group file holds one `## <number> <title>` heading as its first line that isn't blank or a comment, then the group's text and checks, and no other `## ` heading. Blank lines around it are dropped, one blank line is put after it (and before it when the line above isn't blank), and it takes the plan's line ending. A comment in it that never closes is refused.
+- `--before` is a `## ` heading's text (case ignored; a leading `##` is allowed), or a group number. It must name exactly one heading.
+- `smoke`: `IDS` are check ids, separated by commas or spaces, and the option can be repeated. Only ordinary checks can be in the smoke test. `--add` changes a `smoke: no` line to `yes`, or adds a `smoke: yes` line; `--remove` deletes the check's `smoke:` lines. A line that holds a comment is refused: edit it by hand. A check that is already as asked gets a note.
+- Nothing is written when the new plan has an error (exit 1), when a check that was there would be gone or read differently (its smoke mark aside), or when a check the edit adds would take an id that the plan's results file names (exit 2).
+- The ids in a results file are read from each row's `notes`, in the form `import` writes (`2.1 fail: ...; 3.1: ...`). An id written some other way isn't seen. A check that has no result and no note in any row isn't named there.
+- With `--write`, a plan that is a symbolic link, read-only or not a regular file is refused (exit 2).
+- Exit codes: 0 written, a dry run, or nothing to change; 1 the new plan would have errors; 2 bad input or a refused edit.
+
+## 9. Testing rules against the source (`check --source`)
+
+`check <plan> --rules FILE --source DIR` (repeat `--source` for several folders) reads every `.psc` file in the folders and their subfolders, works out the lines the scripts can write to the Papyrus log, and tests each `expect` and `forbid` rule of the rule file against them. It writes nothing. `--source` without `--rules` is exit 2, as is a folder with no `.psc` files.
+
+**The lines.** Each `Debug.Trace(...)` call gives a line: the fixed text of its `+` chain, with `{...}` for each value known only in the game. When a script logs through a function of its own, the text is filled in from every call of that function. The time the game puts in front of a line is added before a rule is tried. A rule's `re` is compiled as papyrus-log-check compiles it (`{version}` is the rule file's `version`). A rule matches a line when its `re` finds the line for some values, and every such match is tried on a made-up line.
+
+**The problems.** The line number of a problem is the first check that names the rule, or none.
+
+| Code | Level | When |
+|---|---|---|
+| `rule-no-line` | error | no value could make any line match an `expect` rule that a check names |
+| `rule-no-line` | warning | the same for a rule no check names, or a `forbid` rule; or most of the rule's text would have to come from values |
+| `rule-value` | warning | the rule fits a line only when a named value holds some quoted text, or it can't be worked out (such as a lookahead) |
+| `rule-also-matches` | warning | two `expect` rules named by different checks share a line, or a `forbid` rule matches every line of a named `expect` rule |
+| `rule-case` | warning | the rule takes `true` or `false` in one letter case only, and Papyrus can write either |
+
+After the problems and the summary, `check` prints `Source:` with the number of scripts and of lines that have text of their own, and one `Not tested:` line for each call that writes only a value.
+
+**Limits.** Only `Debug.Trace` is read: user logs aren't, and the severity is ignored. Values set in the plugin (such as a property's text) aren't seen. `explain` and `ignore` rules aren't tested. A rule that matches two lines, one of which belongs to no rule, isn't reported: `--verbose` lists every line each rule matches.

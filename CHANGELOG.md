@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+This release changes a plan by command, and tests each log rule against the lines your scripts really write.
+
+### What's new
+
+- `edit insert` puts a new group before a heading, and `edit smoke` adds or removes `smoke: yes` on named checks. Both only print the change until you add `--write`, and every other byte of the plan stays the same, line endings included. Nothing is written when the plan would then have an error, a check would move, or a new check would take an id that the results file names.
+- `check --rules FILE --source DIR` reads the mod's `.psc` scripts and names each rule that no log line can match, each rule that matches another check's line, and each rule that takes true or false in one letter case only. It reads only `Debug.Trace`.
+
+### Example
+
+    > sf-test-plan edit smoke Beacon.testplan.md --add 4.1 --remove 1.2 --write
+    --- Beacon.testplan.md
+    +++ Beacon.testplan.md (edited)
+    @@ -19,7 +19,6 @@
+       log: loaded
+     - [ ] Open **Settings > Gameplay**.
+       Expect: a "Beacon" group with "Show Debug Messages (PC only)", off by default.
+    -  smoke: yes
+     
+     ## 2 Main feature
+     - [ ] Open the console and type `player.additem 0001A2B3 1`.
+    @@ -37,6 +36,7 @@
+     
+     - [ ] Drop the beacon inside a building.
+       Expect: the same light on the floor.
+    +  smoke: yes
+     
+     ## 3 Save and load
+     - [ ] Save, quit to the main menu and load the save.
+    Beacon.testplan.md: 4 groups, 7 checks, 5 smoke; 0 errors, 0 warnings
+    Written: Beacon.testplan.md
+
+    > sf-test-plan check examples\Beacon.testplan.md --rules examples\Beacon.logrules.json --source scripts
+    examples\Beacon.testplan.md:28: warning rule-no-line: no log line in the source has the text of expect rule 'placed'. The closest is scripts\BeaconScript.psc:12 "BeaconMod: {aiCount} beacons restored", which it matches only when {aiCount} holds text like "beacon placed".
+    examples\Beacon.testplan.md: warning rule-no-line: no log line in the source has the text of forbid rule 'no-light'. The closest is scripts\BeaconScript.psc:12 "BeaconMod: {aiCount} beacons restored", which it matches only when {aiCount} holds text like "light failed".
+    examples\Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 2 warnings
+    Source: 1 script, 3 log lines with text of their own
+
 ## 0.5.2 (2026-12-17)
 
 This release makes Python 3.11 the minimum, tests it on 3.11 and 3.13, and fixes the small leftovers of the 0.5.1 review.

@@ -35,12 +35,13 @@ Broken.testplan.md: 3 groups, 6 checks, 5 smoke; 1 errors, 0 warnings
 - Open the page in any browser beside the game (or on your phone), and mark each step Pass, Fail or Skip with a note.
 - Your marks stay in that browser. **Export** saves them to a file you can keep, share with a tester, or turn into a results log next to your plan.
 - If your mod writes Papyrus log lines, sf-test-plan can also read a [papyrus-log-check](https://github.com/taosecurity/papyrus-log-check) report and mark the steps the log proves. It can also start the rule file that papyrus-log-check needs, from the steps in your plan.
+- `edit` adds a group or changes the smoke test without touching the rest of the plan, and `check --source` tests your log rules against the lines your scripts can write.
 - It needs only Python. The page works offline, loads nothing from the internet, and nothing is ever uploaded.
 
 ## Install (two minutes)
 
 1. Install Python 3.11 or newer from [python.org](https://www.python.org/downloads/). On the first screen of the installer, tick **Add python.exe to PATH**. To check that it worked, open a new Command Prompt and type `python --version`. It should print a version number. (sf-test-plan is tested on Python 3.11 and 3.13 on Windows and Linux.)
-2. Download `sf-test-plan-0.5.2.zip` from the [releases page](https://github.com/taosecurity/sf-test-plan/releases) and unpack it anywhere.
+2. Download `sf-test-plan-0.6.0.zip` from the [releases page](https://github.com/taosecurity/sf-test-plan/releases) and unpack it anywhere.
 3. Open the unpacked folder in File Explorer, click the address bar at the top, type `cmd` and press Enter. A Command Prompt window opens in that folder, ready for the commands below.
 4. Build the example page with `sf-test-plan build examples\Beacon.testplan.md`, as in the Example above, and open `examples\Beacon.testplan.html` in your browser.
 
@@ -114,7 +115,9 @@ The whole format, every warning and every file sf-test-plan reads or writes are 
 | Command | What it does |
 |---|---|
 | `sf-test-plan build PLAN [--out PAGE] [--rules FILE] [--style FILE]` | Checks the plan and writes the page (default: the plan's name with `.html`). |
-| `sf-test-plan check PLAN [--rules FILE] [--style FILE]` | Checks the plan for mistakes without writing anything. With `--rules`, it also checks every `log:` id against a papyrus-log-check rule file. With `--style`, it also checks your own writing rules. |
+| `sf-test-plan check PLAN [--rules FILE] [--source DIR] [--style FILE]` | Checks the plan for mistakes without writing anything. With `--rules`, it also checks every `log:` id against a papyrus-log-check rule file. With `--source` too, it tests those rules against your scripts. With `--style`, it also checks your own writing rules. |
+| `sf-test-plan edit insert PLAN GROUP --before HEADING [--write]` | Puts a new group before a heading. Without `--write` it only prints the change. |
+| `sf-test-plan edit smoke PLAN [--add IDS] [--remove IDS] [--write]` | Adds or removes `smoke: yes` on the named checks. Without `--write` it only prints the change. |
 | `sf-test-plan import MARKS --plan PLAN` | Adds a marks file (from the page's Export button) to `<plan>.results.json` as one results row, and prints the tally. Build again to show it on the page. |
 | `sf-test-plan logs REPORT --plan PLAN [--mod NAME] [--out MARKS] [--force]` | Reads a papyrus-log-check JSON report and writes marks for the steps with `log:` ids (an existing marks file is replaced only with `--force`). Import them on the page, then Export and give that file to `import` (the marks file alone holds none of the page's marks). |
 | `sf-test-plan rules PLAN [--out FILE] [--from FILE] [--prefix TEXT] [--plugin NAME] [--force]` | Writes a starter papyrus-log-check rule file with a rule for each `log:` id in the plan, or adds the missing ids to the rule file you already have. |
@@ -124,7 +127,7 @@ The whole format, every warning and every file sf-test-plan reads or writes are 
 | `sf-test-plan check-build PLAN --built ZIP [--tested ZIP] [--pins FILE] [--json]` | Says whether the plan's tested zip holds the same plugins, scripts and other files as a new build. |
 | `sf-test-plan ngplus --base FILE --order FILE --out FILE PLAN...` | Writes one shared New Game+ plan from several mods' plans. |
 
-Every command also takes `--verbose` and `--log FILE`. The log file must not be one of the command's own files (the plan, its results file, a report, marks, pins or rule file, a zip or `--out`): such a `--log` is refused with exit 2 before anything is written. The exit codes are:
+`edit` also takes `--rules` and `--style`, as `check` does. Every command also takes `--verbose` and `--log FILE`. The log file must not be one of the command's own files (the plan, its results file, a report, marks, pins or rule file, a zip or `--out`): such a `--log` is refused with exit 2 before anything is written. The exit codes are:
 
 | Exit code | Meaning |
 |---|---|
@@ -142,6 +145,95 @@ Every command also takes `--verbose` and `--log FILE`. The log file must not be 
 > sf-test-plan check examples\Beacon.testplan.md --rules examples\Beacon.logrules.json
 examples\Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 0 warnings
 ```
+
+### edit
+
+`edit` changes a plan by command and leaves every other byte of the file as it was, line endings included. Without `--write` it only prints the change, so you can look before you make it. `edit insert` puts a new group before a `## ` heading. The group comes from its own small Markdown file, such as this `indoors.md`:
+
+```markdown
+## 4 Indoors
+
+- [ ] Drop the beacon inside a building.
+  Expect: the same light on the floor.
+```
+
+This run works on a copy of the example plan:
+
+```
+> sf-test-plan edit insert Beacon.testplan.md indoors.md --before "3 Save and load"
+--- Beacon.testplan.md
++++ Beacon.testplan.md (edited)
+@@ -33,6 +33,11 @@
+   Expect: it goes back to your inventory.
+   note: Try it in a building too; [the mod page](https://example.com/beacon) says it works indoors.
+ 
++## 4 Indoors
++
++- [ ] Drop the beacon inside a building.
++  Expect: the same light on the floor.
++
+ ## 3 Save and load
+ - [ ] Save, quit to the main menu and load the save.
+   Expect: a placed beacon is still there.
+Beacon.testplan.md: 4 groups, 7 checks, 5 smoke; 0 errors, 0 warnings
+Dry run: nothing was written. Add --write to make the change.
+```
+
+`--before` takes the heading's text or a group number. A group keeps the number you give it, so no saved mark moves to another step. `edit smoke` adds `smoke: yes` to checks and takes it off others (after the insert above was made with `--write`):
+
+```
+> sf-test-plan edit smoke Beacon.testplan.md --add 4.1 --remove 1.2 --write
+--- Beacon.testplan.md
++++ Beacon.testplan.md (edited)
+@@ -19,7 +19,6 @@
+   log: loaded
+ - [ ] Open **Settings > Gameplay**.
+   Expect: a "Beacon" group with "Show Debug Messages (PC only)", off by default.
+-  smoke: yes
+ 
+ ## 2 Main feature
+ - [ ] Open the console and type `player.additem 0001A2B3 1`.
+@@ -37,6 +36,7 @@
+ 
+ - [ ] Drop the beacon inside a building.
+   Expect: the same light on the floor.
++  smoke: yes
+ 
+ ## 3 Save and load
+ - [ ] Save, quit to the main menu and load the save.
+Beacon.testplan.md: 4 groups, 7 checks, 5 smoke; 0 errors, 0 warnings
+Written: Beacon.testplan.md
+```
+
+`edit` writes nothing when the plan would then have an error, when a check that was there would change or get another id, or when a new check would take an id that the plan's results file already names. It reads those ids from the results notes that `import` writes (`2.1 fail: ...; 3.1: ...`), so an id mentioned in notes you typed in some other form isn't seen. FORMAT.md section 8 has the rest.
+
+### Testing rules against your scripts
+
+A log rule whose words differ from what your script writes can never pass, and a forbid rule like that never fails. `check --rules FILE --source DIR` reads the mod's `.psc` files and tests each rule against the lines those scripts can write with `Debug.Trace`. Here a made-up script, `scripts\BeaconScript.psc`, logs through its own function:
+
+```papyrus
+Function PlaceBeacon(ObjectReference akSpot)
+    Log("placed beacon at " + akSpot)
+EndFunction
+
+Function Log(String asText)
+    Debug.Trace("BeaconMod: " + asText)
+EndFunction
+```
+
+The script also writes `loaded` and `beacons restored` lines in the same way. The rule file expects "beacon placed", which the script never writes:
+
+```
+> sf-test-plan check examples\Beacon.testplan.md --rules examples\Beacon.logrules.json --source scripts
+examples\Beacon.testplan.md:28: warning rule-no-line: no log line in the source has the text of expect rule 'placed'. The closest is scripts\BeaconScript.psc:12 "BeaconMod: {aiCount} beacons restored", which it matches only when {aiCount} holds text like "beacon placed".
+examples\Beacon.testplan.md: warning rule-no-line: no log line in the source has the text of forbid rule 'no-light'. The closest is scripts\BeaconScript.psc:12 "BeaconMod: {aiCount} beacons restored", which it matches only when {aiCount} holds text like "light failed".
+examples\Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 2 warnings
+Source: 1 script, 3 log lines with text of their own
+```
+
+`{aiCount}` stands for a value that is only known in the game. It also reports a rule that matches another check's line, and a rule that takes `true` or `false` in one letter case only. `--source` can be repeated, and `--verbose` lists every line each rule matches.
+
+What it can't see: it reads only `Debug.Trace` (not user logs, and the severity is ignored), it doesn't see values set in the plugin, and it doesn't test `explain` or `ignore` rules. So treat a warning as a line to look at, not as proof. FORMAT.md section 9 has the rest.
 
 ### import
 
@@ -391,7 +483,7 @@ This is what `--verbose` prints for the example plan:
 
 ```
 > sf-test-plan check examples\Beacon.testplan.md --verbose
-[verbose] sf-test-plan 0.5.2, Python 3.13.15, args ['check', 'examples\\Beacon.testplan.md', '--verbose']
+[verbose] sf-test-plan 0.6.0, Python 3.13.15, args ['check', 'examples\\Beacon.testplan.md', '--verbose']
 [verbose] read plan examples\Beacon.testplan.md (1356 characters)
 [verbose] parsed examples\Beacon.testplan.md: title 'Beacon Mod test plan', run 'beacon-0.1.0', 2 setup items, 3 groups, 6 checks (5 smoke), 0 problems
 [verbose]   group 1 'Install and load' (line 13): 1.1 smoke, 1.2 smoke
@@ -422,7 +514,7 @@ These are known and left as they are, because they need an unusual setup or have
 
 GitHub Actions runs the unit tests on Windows and Linux with Python 3.11 and 3.13. It also checks that both systems build the same release zip, and it runs the page test with Chrome on Windows.
 
-- **Release:** pushing a version tag (`v0.5.2`, say) makes GitHub Actions build the zip and its `.sha256` file from the tag with `build_release.py --tag`, once every test job has passed, and publish the release with the CHANGELOG entry as its text. Nobody uploads a release by hand. Locally, `python -I build_release.py` builds the same zip from the last commit.
+- **Release:** pushing a version tag (`v0.6.0`, say) makes GitHub Actions build the zip and its `.sha256` file from the tag with `build_release.py --tag`, once every test job has passed, and publish the release with the CHANGELOG entry as its text. Nobody uploads a release by hand. Locally, `python -I build_release.py` builds the same zip from the last commit.
 - **Unit tests:** `python -I -m unittest discover -s tests`.
 - **Page test:** `node tests\page_test.mjs <page.html> [screenshots folder]` tests the page's script in a browser. It needs Node 22 or newer (for its built-in WebSocket) and Google Chrome on Windows.
 - **Chrome settings:** set `CHROME_PATH` if Chrome is somewhere else. Set `TP_CDP_WAIT` (1 to 600 seconds, default 30) to wait longer for Chrome to start. The test runs Chrome headless with the profile folder `%LOCALAPPDATA%\HeadlessChromeProfile`.
