@@ -224,7 +224,7 @@ A Log check (rule 12) with `log:` ids gets one printed line, `<id> log check PAS
 
 `check <plan> --rules FILE --source DIR` (repeat `--source` for several folders) reads every `.psc` file in the folders and their subfolders, works out the lines the scripts can write to the Papyrus log, and tests each `expect` and `forbid` rule of the rule file against them. It writes nothing. `--source` without `--rules` is exit 2, as is a folder with no `.psc` files.
 
-**The lines.** Each `Debug.Trace(...)` call gives a line: the fixed text of its `+` chain, with `{...}` for each value known only in the game. When a script logs through a function of its own, the text is filled in from every call of that function. The time the game puts in front of a line is added before a rule is tried. A rule's `re` is compiled as papyrus-log-check compiles it (`{version}` is the rule file's `version`). A rule matches a line when its `re` finds the line for some values, and every such match is tried on a made-up line.
+**The lines.** Each call of `Debug.Trace`, `Debug.TraceConditional`, `Debug.TraceConditionalGlobal` and `Debug.TraceAndBox` gives a line: the fixed text of its `+` chain, with `{...}` for each value known only in the game. When a script logs through a function of its own, the text is filled in from every call of that function. The time the game puts in front of a line is added before a rule is tried. A rule's `re` is compiled as papyrus-log-check compiles it (`{version}` is the rule file's `version`). A rule matches a line when its `re` finds the line for some values, and every such match is tried on a made-up line.
 
 **The problems.** The line number of a problem is the first check that names the rule, or none.
 
@@ -238,4 +238,4 @@ A Log check (rule 12) with `log:` ids gets one printed line, `<id> log check PAS
 
 After the problems and the summary, `check` prints `Source:` with the number of scripts and of lines that have text of their own, and one `Not tested:` line for each call that writes only a value.
 
-**Limits.** Only `Debug.Trace` is read: user logs aren't, and the severity is ignored. Values set in the plugin (such as a property's text) aren't seen. `explain` and `ignore` rules aren't tested. A rule that matches two lines, one of which belongs to no rule, isn't reported: `--verbose` lists every line each rule matches.
+**Limits.** Only those four functions are read: user logs, `TraceStack`, `TraceFunction` and `TraceSelf` aren't, and the severity is ignored. Values set in the plugin (such as a property's text) aren't seen. `explain` and `ignore` rules aren't tested. A rule that matches two lines, one of which belongs to no rule, isn't reported: `--verbose` lists every line each rule matches.

@@ -54,7 +54,7 @@ It prints `examples/Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 0
   without `--write` first and show the user the printed change:
 
       python -I sf_test_plan.py edit insert MyMod.testplan.md group.md --before "3 Save and load"
-      python -I sf_test_plan.py edit smoke MyMod.testplan.md --add 2.3 --remove 1.2 --write
+      python -I sf_test_plan.py edit smoke MyMod.testplan.md --add 2.2 --remove 1.2 --write
 
   `group.md` holds one `## <number> <title>` group and its checks. Pick a number no group has and no results row
   names. Exit 1 means the plan would have an error and exit 2 means the edit is refused; neither writes anything.
@@ -64,7 +64,8 @@ It prints `examples/Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 0
       python -I sf_test_plan.py check MyMod.testplan.md --rules MyMod.logrules.json --source Scripts/Source/User
 
   `rule-no-line`, `rule-value`, `rule-also-matches` and `rule-case` name the rule and the script line. Only
-  `Debug.Trace` is read and values set in the plugin aren't seen, so look at the line before you change a rule.
+  `Debug.Trace`, `TraceConditional`, `TraceConditionalGlobal` and `TraceAndBox` are read, and values set in the plugin
+  aren't seen, so look at the line before you change a rule.
 
 - After a test round, add the marks file the tester exported to the plan's results, then rebuild to show them:
 

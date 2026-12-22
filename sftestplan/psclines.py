@@ -25,6 +25,9 @@ _TOKEN_RE = re.compile(r"""
 """, re.X | re.S)
 _ESCAPE_RE = re.compile(r"\\(.)")
 _ESCAPES = {"n": "\n", "t": "\t"}
+# Debug's own functions that write their text to the Papyrus log as it is, and their other parameters
+_TRACES = {"trace", "traceconditional", "traceconditionalglobal", "traceandbox"}
+_NOT_TEXT = {"aiseverity", "severity", "showtrace"}
 _MAX_DEPTH = 4            # calls followed from a Trace back to the text it writes
 _MAX_PER_CALL = 200       # a call that would give more lines than this keeps its gaps
 
@@ -434,12 +437,12 @@ def read_source(folders: list[str]) -> Source:
     reader = _Reader(scripts)
     lines, blank, seen = [], [], set()
     for s in scripts:
-        own_trace = any(f.name == "trace" for f in s.functions)
+        own = {f.name for f in s.functions}
         for f in s.functions:
             for c in f.calls:
-                if c.name != "trace" or not (c.qualifier == "debug" or c.qualifier is None and not own_trace):
+                if c.name not in _TRACES or not (c.qualifier == "debug" or c.qualifier is None and c.name not in own):
                     continue
-                text = next((v for n, v in c.args if n != "aiseverity"), [])
+                text = next((v for n, v in c.args if n not in _NOT_TEXT), [])
                 for x in reader.fill(_template(text, f), f, c.line):
                     if x.parts in seen:
                         continue

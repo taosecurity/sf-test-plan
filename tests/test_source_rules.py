@@ -133,6 +133,17 @@ class SourceRuleTests(unittest.TestCase):
         self.assertNotIn("LAMP: started", lines)            # another script's Log has its own start
         self.assertFalse([x for x in lines if "comment" in x or "braces" in x])
 
+    def test_the_debug_functions_that_hand_their_text_to_trace_are_read(self):
+        self.script("MainScript.psc", 'Scriptname Lamp:MainScript\nFunction A()\n'
+                    'Debug.TraceConditional("LAMP: lit", bShow, 1)\n'
+                    'Debug.TraceConditionalGlobal(ShowTrace = gShow, TextToPrint = "LAMP: dark")\n'
+                    'debug.traceandbox("LAMP: broken " + iCount)\n'
+                    'Debug.TraceUser("Lamp", "LAMP: user log")\nEndFunction\n')
+        lines = self.lines()
+        for text in ("LAMP: lit", "LAMP: dark", "LAMP: broken {iCount}"):
+            self.assertIn(text, lines)
+        self.assertFalse([x for x in lines if "user log" in x])
+
     def test_a_script_in_the_windows_code_page_is_read(self):
         self.script("MainScript.psc", MAIN.replace("the hall", "the café"), "cp1252")
         self.assertIn("LAMP: placed {LampRef} in the café, lit {akLamp.IsEnabled()}", self.lines())

@@ -209,7 +209,7 @@ Written: Beacon.testplan.md
 
 ### Testing rules against your scripts
 
-A log rule whose words differ from what your script writes can never pass, and a forbid rule like that never fails. `check --rules FILE --source DIR` reads the mod's `.psc` files and tests each rule against the lines those scripts can write with `Debug.Trace`. Here a made-up script, `scripts\BeaconScript.psc`, logs through its own function:
+A log rule whose words differ from what your script writes can never pass, and a forbid rule like that never fails. `check --rules FILE --source DIR` reads the mod's `.psc` files and tests each rule against the lines those scripts can write with `Debug.Trace` (or `Debug.TraceConditional`, `Debug.TraceConditionalGlobal` and `Debug.TraceAndBox`, which hand their text to it). Here a made-up script, `scripts\BeaconScript.psc`, logs through its own function:
 
 ```papyrus
 Function PlaceBeacon(ObjectReference akSpot)
@@ -233,7 +233,7 @@ Source: 1 script, 3 log lines with text of their own
 
 `{aiCount}` stands for a value that is only known in the game. It also reports a rule that matches another check's line, and a rule that takes `true` or `false` in one letter case only. `--source` can be repeated, and `--verbose` lists every line each rule matches.
 
-What it can't see: it reads only `Debug.Trace` (not user logs, and the severity is ignored), it doesn't see values set in the plugin, and it doesn't test `explain` or `ignore` rules. So treat a warning as a line to look at, not as proof. FORMAT.md section 9 has the rest.
+What it can't see: it reads only those four functions (not user logs, `TraceStack` or `TraceSelf`, and the severity is ignored), it doesn't see values set in the plugin, and it doesn't test `explain` or `ignore` rules. So treat a warning as a line to look at, not as proof. FORMAT.md section 9 has the rest.
 
 ### import
 
