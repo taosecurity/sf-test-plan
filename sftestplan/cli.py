@@ -81,10 +81,9 @@ def cmd_check(args) -> int:
     plan = _parse_with_style(args, parse.rule_ids_of(rule_file, args.rules))
     rulecheck.apply(plan, rule_file, args.rules, source)
     code = _report(plan)
-    print(f"Source: {_count(source.files, 'script')}, {_count(len(source.lines), 'log line')} with text of their own")
-    for x in source.blank:
-        print(f"Not tested: {builds.one_line(x.path)}:{x.line} writes only a value ({builds.one_line(x.show())}), so the "
-              "source doesn't show its text.")
+    values = sum(x.only_values() for x in source.lines)
+    print(f"Source: {_count(source.files, 'script')}, {_count(len(source.lines), 'log line')}"
+          + (f", {values} of them only a value" if values else ""))
     return code
 
 

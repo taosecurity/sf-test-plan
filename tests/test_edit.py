@@ -95,6 +95,14 @@ class EditTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("no heading", err)
 
+    def test_insert_refuses_a_heading_on_the_line_where_a_comment_ends(self):
+        self.write(PLAN + ["<!-- old notes", "-->## 9 Late", "- [ ] Look."])
+        before = self.read()
+        code, _, err = self.insert("9", "--write")
+        self.assertEqual(code, 2)
+        self.assertIn("a comment ends on the line of this heading", err)
+        self.assertEqual(self.read(), before)
+
     def test_insert_with_a_used_number_fails_check(self):
         self.write()
         before = self.read()

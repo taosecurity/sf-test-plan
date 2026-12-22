@@ -1,8 +1,9 @@
 """Test papyrus-log-check rules against the lines a script can write (FORMAT.md section 9).
 
 A line from psclines.py is fixed text with gaps. A rule can match it when some value for each gap makes a line its
-regex finds. That is worked out by walking the regex and the line together, counting the letters a gap would have to
-supply, and every hit is then proven: the line with those values put in must match under Python's own `re`."""
+regex finds, with nothing in the gaps but what a value can hold (Source.step). That is worked out by walking the
+regex and the line together, and every hit is then proven: the line with those values put in must match under Python's
+own `re`."""
 from __future__ import annotations
 
 import logging
@@ -20,22 +21,20 @@ log = logging.getLogger("sf-test-plan")
 _STAMP = "[00:00:00] "         # the game puts the time in front of every line
 _OUTSIDE = "\u2026"            # stands for a value the rule doesn't look at
 _SAMPLES = "1xX -_.A(\"[<:,/"   # values tried for "any character but ..." and the like
-_WORD_RE = re.compile(r"[^\W\d_]+")
-_ANY_WORD_RE = re.compile(r"x+")    # letters that only stand for "any letter" (see _SAMPLES)
 _BOOL_RE = re.compile(r"\b(?:true|false)\b", re.I)
-_VALUE_WORDS = {"true", "false", "none"}      # words a value often writes, so a rule may expect them in a gap
-_VALUE_LETTERS = set("".join(_VALUE_WORDS) + "x")
 _LONG = 40                     # a longer repeat count is treated as "any number", then proven like the rest
 
 
 # ---------------------------------------------------------------- the regex as a graph
 
 class _Graph:
-    """States joined by steps: a step takes one character (a test and a sample), or none (perhaps with a place)."""
+    """States joined by steps: a step takes one character (a test, a sample, and whether the rule names that very
+    character), or none (perhaps with a place)."""
 
     def __init__(self, pattern: str):
         self.free: list[list[tuple[int, str]]] = []        # state -> (next state, "", "start" or "end")
-        self.takes: list[list[tuple]] = []                 # state -> (next state, test, sample)
+        self.takes: list[list[tuple]] = []                 # state -> (next state, test, sample, named)
+        self.any_case = False                              # whether any part of the rule ignores letter case
         parsed = _parser.parse(pattern)
         op, arg = parsed[0] if len(parsed) else (None, None)
         self.first = chr(arg) if op is _c.LITERAL and not parsed.state.flags & re.I else None   # for speed
@@ -47,9 +46,9 @@ class _Graph:
         self.takes.append([])
         return len(self.free) - 1
 
-    def _take(self, at: int, test, sample: str) -> int:
+    def _take(self, at: int, test, sample: str, named: bool = False) -> int:
         to = self._new()
-        self.takes[at].append((to, test, sample))
+        self.takes[at].append((to, test, sample, named))
         return to
 
     def _walk(self, items, at: int, flags: int) -> int:
@@ -61,8 +60,9 @@ class _Graph:
         if op is _c.LITERAL:
             ch = chr(arg)
             if flags & re.I:
-                return self._take(at, lambda x: x.lower() == ch.lower(), ch)
-            return self._take(at, lambda x: x == ch, ch)
+                self.any_case = True
+                return self._take(at, lambda x: x.lower() == ch.lower(), ch, True)
+            return self._take(at, lambda x: x == ch, ch, True)
         if op in (_c.NOT_LITERAL, _c.ANY, _c.IN):
             test = _class_test(op, arg, flags)
             return self._take(at, test, _sample(op, arg, test))
@@ -99,7 +99,7 @@ class _Graph:
         else:       # \b, a lookaround or a back-reference: let it through here; the proof decides
             self.free[at].append((to, ""))
             if op in (_c.GROUPREF, _c.GROUPREF_EXISTS):
-                self.takes[to].append((to, lambda x: True, "x"))
+                self.takes[to].append((to, lambda x: True, "x", False))
         return to
 
 
@@ -151,13 +151,13 @@ def _sample(op, arg, test) -> str:
 @dataclass
 class Hit:
     line: Line
-    sample: str                       # a whole log line that the rule matches
-    needs: list                       # (cell, the value's own words, the text it must hold) for text not seen in the source
-    swapped: str = ""                 # sample with true/false in the other letter case, when a value gives them
-    others: tuple = ()                # sample with other values the rule takes, such as OFF for ON
+    sample: str              # a whole log line that the rule matches
+    letters: int             # how many letters of the rule its values supply
+    swapped: str             # sample with true/false in the other letter case ("" when no value gives them)
+    needs: list              # (the value's own words, the text it must hold) for each text the source doesn't show
 
-    def letters(self) -> int:
-        return sum(len(w) for *_, t in self.needs for w in _words(t))
+    def missing(self) -> int:
+        return sum(ch.isalpha() for _, t in self.needs for ch in t)
 
 
 def _cells(line: Line) -> list:
@@ -167,116 +167,78 @@ def _cells(line: Line) -> list:
     return out
 
 
-def _letters(cells: list) -> list:
-    """For each cell that is a gap, the letters it plainly can hold (for speed: _may_hold decides)."""
-    return [_VALUE_LETTERS.union("".join(c.known).lower()) if isinstance(c, Gap) else None for c in cells]
+def _put(cells: list, texts: dict, outside: str) -> str:
+    """The line with each value filled in: from texts, else with outside."""
+    return "".join(texts.get(i, outside) if isinstance(c, Gap) else c for i, c in enumerate(cells))
 
 
-def _find(graph: _Graph, cells: list, letters: list | None) -> dict[int, str] | None:
-    """The text each gap must hold for the rule to match, with as few letters as can be. letters limits what a gap
-    may hold (see _letters); None lets it hold anything."""
+def _find(graph: _Graph, cells: list, source: Source | None) -> tuple[dict[int, str], int] | None:
+    """(the text each gap must hold for the rule to match, its letters), with as few letters as can be. A gap holds only
+    what a value can hold by the source (without a source, anything)."""
     n = len(cells)
     tail = n
     while tail and isinstance(cells[tail - 1], Gap):
         tail -= 1
     came: dict[tuple, tuple | None] = {}
-    todo = deque((0, (i, graph.start), None) for i in range(n + 1)
+    any_case = graph.any_case
+    # a node is a cell, a state, and the text that the gap is in the middle of (see Source)
+    todo = deque((0, (i, graph.start, ""), None) for i in range(n + 1)
                  if graph.first is None or i < n and (isinstance(cells[i], Gap) or cells[i] == graph.first))
     while todo:
         cost, node, back = todo.popleft()
         if node in came:
             continue
         came[node] = back
-        i, state = node
+        i, state, run = node
         if state == graph.end:
             texts: dict[int, str] = {}
             while back is not None:
                 node, taken = back
                 texts[node[0]] = taken + texts.get(node[0], "")
                 back = came[node]
-            return texts
+            return texts, cost
         cell = cells[i] if i < n else None
+        whole = not isinstance(cell, Gap) or source is None or source.whole(run, any_case)
         if isinstance(cell, Gap):
-            for to, _, sample in graph.takes[state]:
-                if (i, to) in came:
-                    continue
-                if not sample.isalpha():
-                    todo.appendleft((cost, (i, to), (node, sample)))
-                elif letters is None or sample.lower() in letters[i]:
-                    todo.append((cost + 1, (i, to), (node, sample)))
-            if (i + 1, state) not in came:
-                todo.appendleft((cost, (i + 1, state), (node, "")))
+            for to, _, sample, named in graph.takes[state]:
+                runs = source.step(run, sample, any_case) if source and named else [""]
+                for r in runs:
+                    if named and sample.isalpha():
+                        todo.append((cost + 1, (i, to, r), (node, sample)))
+                    else:
+                        todo.appendleft((cost, (i, to, r), (node, sample)))
+            if whole:
+                todo.appendleft((cost, (i + 1, state, "\n" if state != graph.start else ""), (node, "")))
         elif cell is not None:
-            for to, test, _ in graph.takes[state]:
-                if (i + 1, to) not in came and test(cell):
-                    todo.appendleft((cost, (i + 1, to), (node, "")))
+            for to, test, _, _ in graph.takes[state]:
+                if test(cell):
+                    todo.appendleft((cost, (i + 1, to, "\n"), (node, "")))
         for to, place in graph.free[state]:
-            if place == "start" and i != 0 or place == "end" and i < tail:
-                continue
-            if (i, to) not in came:
-                todo.appendleft((cost, (i, to), (node, "")))
+            if not (place == "start" and i != 0 or place == "end" and (i < tail or not whole)):
+                todo.appendleft((cost, (i, to, run), (node, "")))
     return None
 
 
-def _words(text: str) -> list[str]:
-    """The words of text that a rule asks for by name, in lower case."""
-    return [w for w in _WORD_RE.findall(text.lower()) if not _ANY_WORD_RE.fullmatch(w)]
-
-
-def _may_hold(gap: Gap, text: str) -> bool:
-    """Whether the value can plainly be this text: numbers, marks, true/false/None, or texts the script gives it."""
-    rest = text.lower()
-    known = [k.lower() for k in gap.known if _words(k)]
-    for k in sorted(known, key=len, reverse=True):
-        rest = rest.replace(k, " ")
-    # the rule may also start or stop partway through one of the texts
-    ends = [k[n:] for k in known for n in range(1, len(k)) if rest.startswith(k[n:]) and _words(k[n:])]
-    rest = rest[len(max(ends, key=len, default="")):]
-    starts = [k[:n] for k in known for n in range(1, len(k)) if rest.endswith(k[:n]) and _words(k[:n])]
-    rest = rest[:len(rest) - len(max(starts, key=len, default=""))]
-    return any(rest in k for k in known) or all(w in _VALUE_WORDS for w in _words(rest))
-
-
-def _other_values(gap: Gap, text: str) -> list[str]:
-    """Values the gap can have in place of text: the script's own, true and false, and another number."""
-    return [*gap.known, *(("true", "True", "false", "False") if _BOOL_RE.search(text) else ()), re.sub(r"\d", "0", text)]
-
-
-def _hit(rule: "Rule", graph: _Graph, line: Line, cells: list, letters: list | None) -> Hit | None:
-    texts = _find(graph, cells, letters)
-    if texts is None:
+def _hit(rule: "Rule", graph: _Graph, line: Line, cells: list, source: Source, any_text: bool = False) -> Hit | None:
+    found = _find(graph, cells, None if any_text else source)
+    if found is None:
         return None
-    rx = rule.rx
+    texts, letters = found
+    needs = []
+    if any_text:
+        values = [(cells[i].text, t) for i, t in sorted(texts.items()) if any(ch.isalpha() for ch in t)]
+        needs = [(v, t) for v, t in values if not source.holds(t, graph.any_case)] or values
+
+    def swap(m: re.Match) -> str:
+        w = m.group()
+        return w if w in source.bools else w.title() if w.islower() else w.lower()
     for outside in (_OUTSIDE, ""):
-        def put(values: dict):
-            return "".join(values.get(i, outside) if isinstance(c, Gap) else c for i, c in enumerate(cells))
-        if rx.search(put(texts)):
-            needs = []
-            for i, t in sorted(texts.items()):
-                if t and not _may_hold(cells[i], t):       # the rule may also take a text the script does give
-                    text = next((k for k in cells[i].known if rx.search(put({**texts, i: k}))), None)
-                    if text is None:
-                        needs.append((i, cells[i].text, t))
-                    else:
-                        texts[i] = text
-            sample = put(texts)
-            swapped = put({i: _BOOL_RE.sub(lambda m: m.group().title() if m.group().islower() else m.group().lower(), t)
-                           for i, t in texts.items()})
-            others = [s for i, t in texts.items() if t for v in _other_values(cells[i], t)
-                      if (s := put({**texts, i: v})) != sample and rx.search(s)]
-            return Hit(line, sample, needs, swapped if swapped != sample else "", tuple(others))
+        sample = _put(cells, texts, outside)
+        if rule.rx.search(sample):
+            swapped = _put(cells, {i: _BOOL_RE.sub(swap, t) for i, t in texts.items()}, outside)
+            return Hit(line, sample, letters, swapped if swapped != sample else "", needs)
     rule.unproven = rule.unproven or line       # a lookaround, say, that the sample didn't satisfy
     return None
-
-
-def _plain_hit(rule: "Rule", graph: _Graph, line: Line, cells: list, letters: list) -> Hit | None:
-    """The hit that needs nothing the source doesn't show. When a value can't hold the text the search gave it, the
-    search runs again without that value, so the text is looked for in every value of the line."""
-    letters = list(letters)
-    while (h := _hit(rule, graph, line, cells, letters)) and h.needs:
-        for i, _, _ in h.needs:
-            letters[i] = _VALUE_LETTERS if letters[i] != _VALUE_LETTERS and letters[i] else set()
-    return h
 
 
 # ---------------------------------------------------------------- every rule
@@ -286,14 +248,16 @@ class Rule:
     id: str
     kind: str                         # "expect" or "forbid"
     rx: re.Pattern
-    hits: list                        # lines whose fixed text gives all the rule's text
-    near: Hit | None = None           # else the line that needs the fewest letters from its values
+    hits: list                        # the lines that fit it with the fewest letters from their values
+    near: Hit | None = None           # else the line that needs the fewest letters the source lacks
     unproven: Line | None = None      # a line that may match, but the sample made for it didn't
-    untested: bool = False            # the source has a call that writes only a value, so it may write the rule's text
 
 
 def load_rules(data: dict, path: str) -> list[Rule]:
     """The expect and forbid rules, compiled as papyrus-log-check does ({version} is the file's version)."""
+    if data.get("logs"):
+        raise SetupError(f"{path}: its 'logs' names other logs to check than the Papyrus log, so its rules can't be "
+                         "tested against scripts. Leave out --source for this file.")
     version = data.get("version")
     out = []
     for kind in ("expect", "forbid"):
@@ -311,21 +275,16 @@ def load_rules(data: dict, path: str) -> list[Rule]:
 
 def test_rules(rules: list[Rule], source: Source) -> None:
     """Fill in each rule's hits, or its nearest line when it has none."""
-    lines = [(x, c, _letters(c)) for x in source.lines for c in [_cells(x)]]
+    lines = [(x, _cells(x)) for x in source.lines]
     for r in rules:
         graph = _Graph(r.rx.pattern)
-        for x, cells, letters in lines:
-            h = _plain_hit(r, graph, x, cells, letters)
-            if h:
-                r.hits.append(h)
-        if not r.hits:
-            for x, cells, _ in lines:
-                h = _hit(r, graph, x, cells, None)
-                if h and not h.needs:
-                    r.hits.append(h)
-                elif h and (r.near is None or h.letters() < r.near.letters()):
-                    r.near = h
-        r.untested = bool(source.blank)
+        hits = [h for x, cells in lines if (h := _hit(r, graph, x, cells, source))]
+        # a line that ends in a value could hold the text of nearly every rule, so only the lines that fit best count
+        fewest = min((h.letters for h in hits), default=0)
+        r.hits = [h for h in hits if h.letters == fewest]
+        if not hits:
+            near = [h for x, cells in lines if (h := _hit(r, graph, x, cells, source, True))]
+            r.near = min(near, key=lambda h: (h.missing(), h.letters), default=None)
         log.debug("%s rule %s matches %d log lines", r.kind, one_line(r.id), len(r.hits))
         for h in r.hits:
             log.debug("    %s", _where(h.line))
@@ -338,35 +297,29 @@ def _where(line: Line) -> str:
     return f'{one_line(line.path)}:{line.line} "{text if len(text) <= 200 else text[:197] + "..."}"'
 
 
-def _no_line(r: Rule, named: bool) -> tuple[str, str, str]:
+def _no_line(r: Rule) -> tuple[str, str]:
+    """(code, message) for a rule with no hits. Always a warning: the source can't show what the plugin sets."""
     name = f"{r.kind} rule '{one_line(r.id)}'"
     if r.near is None and r.unproven:
-        return "warning", "rule-value", (f"can't work out whether {name} matches {_where(r.unproven)}: its 're' has a part, "
-                                         "such as a lookahead, that needs a real value. Test it on a real log line.")
+        return "rule-value", (f"can't work out whether {name} matches {_where(r.unproven)}: its 're' has a part, "
+                              "such as a lookahead, that needs a real value. Test it on a real log line.")
     if r.near is None:
-        if r.kind == "forbid":
-            return "warning", "rule-no-line", (f"no log line in the source can match {name}, so it can only fail on a line "
-                                               "the game or another mod writes. Check that this is what it is for.")
-        if r.untested:
-            return "warning", "rule-no-line", (f"no log line in the source has the text of {name}, unless a call under "
-                                               "'Not tested' below writes it. Check its 're' against that call.")
-        return "error" if named else "warning", "rule-no-line", (
-            f"no log line in the source can match {name}, so it can never pass. Fix its 're', or add the folder of the "
-            "script that writes the line with another --source.")
-    values = " and ".join(f'{{{one_line(v)}}} holds text like "{one_line(t)}"' for _, v, t in r.near.needs)
+        return "rule-no-line", (f"no log line in the source can match {name}, so it can only "
+                                f"{'pass' if r.kind == 'expect' else 'fail'} on a line that something else writes. Fix its "
+                                "'re', or add the folder of the script that writes the line with another --source.")
+    values = " and ".join(f'{{{one_line(v)}}} holds text like "{one_line(t)}"' for v, t in r.near.needs)
     match = r.rx.search(r.near.sample)
-    most = 2 * r.near.letters() > sum(ch.isalpha() for ch in match.group())
-    if most:
-        return "warning", "rule-no-line", (f"no log line in the source has the text of {name}. The closest is "
-                                           f"{_where(r.near.line)}, which it matches only when {values}.")
-    return "warning", "rule-value", (f"{name} matches {_where(r.near.line)} only when {values}. The source doesn't show "
-                                     "that text, so check that the game can write it.")
+    if 2 * r.near.missing() > sum(ch.isalpha() for ch in match.group()):
+        return "rule-no-line", (f"no log line in the source has the text of {name}. The closest is "
+                                f"{_where(r.near.line)}, which it matches only when {values}.")
+    return "rule-value", (f"{name} matches {_where(r.near.line)} only when {values}. The source doesn't show that text, "
+                          "so check that the game can write it.")
 
 
 def _overlaps(rules: list[Rule], uses: dict[str, set[str]]) -> list[tuple[Rule, Rule, Hit]]:
     """(rule, other rule, a line both match) for each two rules that get in each other's way. Two expect rules of
     different checks: the one that matches more lines comes first, as it is the one to narrow. A forbid rule and an
-    expect rule: only when the forbid rule matches every line the expect rule can pass on."""
+    expect rule: only when the forbid rule matches every line the expect rule can pass on, whatever its values are."""
     out = []
     named = [r for r in rules if r.kind == "expect" and r.id in uses and r.hits]
     for n, a in enumerate(named):
@@ -377,7 +330,8 @@ def _overlaps(rules: list[Rule], uses: dict[str, set[str]]) -> list[tuple[Rule, 
             if shared:
                 out.append((a, b, shared[0]) if len(a.hits) >= len(b.hits) else (b, a, shared[0]))
         for b in rules:
-            if b.kind == "forbid" and all(b.rx.search(s) for h in a.hits for s in (h.sample, *h.others)):
+            if b.kind == "forbid" and all(b.rx.search(x) for h in a.hits for x in (
+                    h.sample, _put(_cells(h.line), {}, _OUTSIDE), _put(_cells(h.line), {}, ""))):
                 out.append((b, a, a.hits[0]))
     return out
 
@@ -393,14 +347,14 @@ def apply(plan: Plan, data: dict, path: str, source: Source) -> None:
             uses.setdefault(rid, set()).add(c.id)
             line.setdefault(rid, c.line)
 
-    def add(r: Rule, level: str, code: str, message: str) -> None:
-        plan.problems.append(Problem(level, code, line.get(r.id, 0), message))
+    def add(r: Rule, code: str, message: str) -> None:
+        plan.problems.append(Problem("warning", code, line.get(r.id, 0), message))
 
     for r in rules:
         if not r.hits:
-            add(r, *_no_line(r, r.id in uses))
+            add(r, *_no_line(r))
         elif all(h.swapped and not r.rx.search(h.swapped) for h in r.hits):
-            add(r, "warning", "rule-case", f"{r.kind} rule '{one_line(r.id)}' takes true or false in one letter case, but "
+            add(r, "rule-case", f"{r.kind} rule '{one_line(r.id)}' takes true or false in one letter case, but "
                 "Papyrus can write either (true or True). Use [Tt]rue and [Ff]alse in its 're'.")
     for r, other, h in _overlaps(rules, uses):
         named = f"expect rule '{one_line(other.id)}' (check {', '.join(sorted(uses[other.id]))})"
@@ -408,4 +362,4 @@ def apply(plan: Plan, data: dict, path: str, source: Source) -> None:
             text = f"matches every line of {named}, so that check can't pass without failing this rule"
         else:
             text = f"also matches a line of {named}, so one line answers for both"
-        add(r, "warning", "rule-also-matches", f"{r.kind} rule '{one_line(r.id)}' {text}: {_where(h.line)}.")
+        add(r, "rule-also-matches", f"{r.kind} rule '{one_line(r.id)}' {text}: {_where(h.line)}.")

@@ -63,9 +63,9 @@ It prints `examples/Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 0
 
       python -I sf_test_plan.py check MyMod.testplan.md --rules MyMod.logrules.json --source Scripts/Source/User
 
-  `rule-no-line`, `rule-value`, `rule-also-matches` and `rule-case` name the rule and the script line. Only
-  `Debug.Trace`, `TraceConditional`, `TraceConditionalGlobal` and `TraceAndBox` are read, and values set in the plugin
-  aren't seen, so look at the line before you change a rule.
+  `rule-no-line`, `rule-value`, `rule-also-matches` and `rule-case` name the rule and the script line. They are
+  warnings (exit 0). Values set in the plugin aren't seen, so look at the line before you change a rule. No warning
+  isn't proof: a value may hold any quoted text of the scripts (FORMAT.md section 9).
 
 - After a test round, add the marks file the tester exported to the plan's results, then rebuild to show them:
 

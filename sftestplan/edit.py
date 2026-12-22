@@ -67,6 +67,10 @@ def _find_heading(text: str, before: str, path: str) -> int:
 def insert_group(text: str, group_text: str, before: str, plan_path: str, group_path: str) -> str:
     """text with the group of group_text put before the heading `before`, in the plan's own line endings."""
     at = _find_heading(text, before, plan_path) - 1
+    lines = split_lines(text)
+    if not lines[at].lstrip("\ufeff \t").startswith("##"):
+        raise SetupError(f"{plan_path}:{at + 1}: a comment ends on the line of this heading, so the new group would land "
+                         "inside the comment. Put the heading on a line of its own first.")
     glines, unclosed = parse._lines(group_text)
     if unclosed:
         raise SetupError(f"{group_path}:{unclosed}: this '<!--' comment never closes, so it would hide the rest of "
@@ -82,7 +86,6 @@ def insert_group(text: str, group_text: str, before: str, plan_path: str, group_
         block.pop(0)
     while block and not block[-1].strip():
         block.pop()
-    lines = split_lines(text)
     eol = _eol(lines)
     gap = [eol] if at and _body(lines[at - 1]).strip() else []
     log.debug("insert: %d lines before line %d of %s", len(block), at + 1, plan_path)

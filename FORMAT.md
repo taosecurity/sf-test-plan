@@ -90,7 +90,7 @@ Each problem has a level (`error` or `warning`), the file, the line number, and 
 | `style-date` | style file's `level` | (only with `--style` and `iso_dates`) a date isn't written as YYYY-MM-DD |
 | `style-sentence` | style file's `level` | (only with `--style` and `full_sentences`) a step, Expect, note, logcheck, setup item or introduction paragraph isn't a full sentence |
 | `style-banned` | style file's `level` | (only with `--style`) a word or phrase on the style file's `banned` list |
-| `rule-no-line` | warning, or error | (only with `--source`) no log line in the source has a rule's text (see 9) |
+| `rule-no-line` | warning | (only with `--source`) no log line in the source has a rule's text (see 9) |
 | `rule-value` | warning | (only with `--source`) a rule fits a line only when a value holds text the source doesn't show, or it can't be worked out (see 9) |
 | `rule-also-matches` | warning | (only with `--source`) one line answers for two rules (see 9) |
 | `rule-case` | warning | (only with `--source`) a rule takes true or false in one letter case only (see 9) |
@@ -213,7 +213,7 @@ A Log check (rule 12) with `log:` ids gets one printed line, `<id> log check PAS
 - Without `--write` the command prints the change as a unified diff and the `check` summary of the new text, and writes nothing.
 - Every byte outside the change stays as it was: each line keeps its own line ending, and a byte-order mark and a missing last line ending are kept. The plan must be UTF-8. The file is written to a temporary file in the same folder and then moved into place.
 - `insert`: the group file holds one `## <number> <title>` heading as its first line that isn't blank or a comment, then the group's text and checks, and no other `## ` heading. Blank lines around it are dropped, one blank line is put after it (and before it when the line above isn't blank), and it takes the plan's line ending. A comment in it that never closes is refused.
-- `--before` is a `## ` heading's text (case ignored; a leading `##` is allowed), or a group number. It must name exactly one heading.
+- `--before` is a `## ` heading's text (case ignored; a leading `##` is allowed), or a group number. It must name exactly one heading, and that heading can't be on the line where a comment ends.
 - `smoke`: `IDS` are check ids, separated by commas or spaces, and the option can be repeated. Only ordinary checks can be in the smoke test. `--add` changes a `smoke: no` line to `yes`, or adds a `smoke: yes` line; `--remove` deletes the check's `smoke:` lines. A line that holds a comment is refused: edit it by hand. A check that is already as asked gets a note.
 - Nothing is written when the new plan has an error (exit 1), when a check that was there would be gone or read differently (its smoke mark aside), or when a check the edit adds would take an id that the plan's results file names (exit 2).
 - The ids in a results file are read from each row's `notes`, in the form `import` writes (`2.1 fail: ...; 3.1: ...`). An id written some other way isn't seen. A check that has no result and no note in any row isn't named there.
@@ -224,18 +224,19 @@ A Log check (rule 12) with `log:` ids gets one printed line, `<id> log check PAS
 
 `check <plan> --rules FILE --source DIR` (repeat `--source` for several folders) reads every `.psc` file in the folders and their subfolders, works out the lines the scripts can write to the Papyrus log, and tests each `expect` and `forbid` rule of the rule file against them. It writes nothing. `--source` without `--rules` is exit 2, as is a folder with no `.psc` files.
 
-**The lines.** Each call of `Debug.Trace`, `Debug.TraceConditional`, `Debug.TraceConditionalGlobal` and `Debug.TraceAndBox` gives a line: the fixed text of its `+` chain, with `{...}` for each value known only in the game. When a script logs through a function of its own, the text is filled in from every call of that function. Texts the script gives a value (what a function returns, or what a name is set to) count as texts the value can hold. A line break in the text starts a new line, as in the log. The time the game puts in front of a call's first line is added before a rule is tried. A rule's `re` is compiled as papyrus-log-check compiles it (`{version}` is the rule file's `version`). A rule matches a line when its `re` finds the line for some values, and every such match is tried on a made-up line.
+**The lines.** Each call of `Debug.Trace`, `Debug.TraceConditional`, `Debug.TraceConditionalGlobal` and `Debug.TraceAndBox` gives a line: the fixed text of its `+` chain, with `{...}` for each value. `Debug.TraceStack`, `Debug.TraceFunction` and `Debug.TraceSelf` give one too, with `{...}` around their text for what the game adds. When a script logs through a function of its own, the text is filled in from every call of that function, unless the function changes that parameter. A line break in the text starts a new line, as in the log. The time the game puts in front of a call's first line is added before a rule is tried. A rule's `re` is compiled as papyrus-log-check compiles it (`{version}` is the rule file's `version`).
+
+**The values.** `check` doesn't work out which value a `{...}` has. It may hold any quoted text or property name in the scripts, several of them joined together, `true`, `false` or `None` in either letter case, numbers and marks. A rule may start or stop partway through such a text. A rule matches a line when its `re` finds the line for some of these values, and every such match is tried on a made-up line. When a rule fits several lines, only the lines that need the fewest letters from their values count.
 
 **The problems.** The line number of a problem is the first check that names the rule, or none.
 
 | Code | Level | When |
 |---|---|---|
-| `rule-no-line` | error | no value could make any line match an `expect` rule that a check names |
-| `rule-no-line` | warning | the same for a rule no check names, or a `forbid` rule, or when a call is `Not tested` (below); or most of the rule's text would have to come from values |
-| `rule-value` | warning | the rule fits a line only when a named value holds some quoted text, or it can't be worked out (such as a lookahead) |
-| `rule-also-matches` | warning | two `expect` rules named by different checks share a line, or a `forbid` rule matches every line of a named `expect` rule |
-| `rule-case` | warning | the rule takes `true` or `false` in one letter case only, and Papyrus can write either |
+| `rule-no-line` | warning | no line can match the rule, or most of its text would have to come from values the source doesn't show |
+| `rule-value` | warning | the rule fits a line only when a value holds the text in the message, which the source doesn't show, or it can't be worked out (such as a lookahead) |
+| `rule-also-matches` | warning | two `expect` rules named by different checks share a line, or a `forbid` rule matches every line of a named `expect` rule whatever its values are |
+| `rule-case` | warning | the rule takes `true` or `false` from a value in one letter case only, and Papyrus can write either (not reported when a quoted text in the scripts has the word in that case) |
 
-After the problems and the summary, `check` prints `Source:` with the number of scripts and of lines that have text of their own, and one `Not tested:` line for each call that writes only a value whose text the source doesn't show.
+They are all warnings, so they don't change the exit code: a line can also come from the game, the plugin or a script outside the folders. After the problems and the summary, `check` prints `Source:` with the number of scripts and log lines, and how many of the lines are only a value.
 
-**Limits.** Only those four functions are read: user logs, `TraceStack`, `TraceFunction` and `TraceSelf` aren't, and the severity is ignored. Values set in the plugin (such as a property's text) aren't seen. `explain` and `ignore` rules aren't tested. A rule that matches two lines, one of which belongs to no rule, isn't reported: `--verbose` lists every line each rule matches.
+**Limits.** No warning isn't proof that a rule works: a rule passes when the scripts have its texts somewhere and a line has room for them, even if the script never puts them there. The fewer lines are only a value, the more the check finds. User logs (`TraceUser`, `TraceLog`) aren't read, and the severity is ignored. Values set in the plugin (such as a property's text) aren't seen. A rule file with `logs` is refused (exit 2), as its rules are for other logs than the Papyrus log. `explain` and `ignore` rules aren't tested. A rule that matches two lines, one of which belongs to no rule, isn't reported: `--verbose` lists the lines each rule matches.
