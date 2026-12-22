@@ -60,8 +60,7 @@ class Line:
 
 @dataclass
 class Found:
-    files: int = 0                      # .pex files found
-    scripts: int = 0                    # scripts read from them
+    scripts: int = 0                    # scripts read, each name once
     unread: list[tuple[str, str]] = field(default_factory=list)     # (path, reason)
     lines: list[Line] = field(default_factory=list)
 
@@ -76,6 +75,7 @@ class _Code:
         self.types = {n.lower(): t for n, t in script.variables.items()}
         self.types.update((n.lower(), t) for n, t in fn.params + fn.locals)
         self.types["self"] = fn.script
+        self.own = {n.lower() for n, _ in fn.params + fn.locals}
         self.before: dict[int, list[int]] = defaultdict(list)       # instruction: those that can run just before it
         self.before[0].append(-1)
         for i, (name, args) in enumerate(fn.code):
@@ -119,6 +119,8 @@ class _Code:
         var = value.lower()
         type_ = self.types.get(var, UNKNOWN)
         if type_.lower() != "string":
+            return [Gap(type_)]
+        if var not in self.own:                     # a script variable: another function can change it at any time
             return [Gap(type_)]
         setters = self.setters(var, at)
         if len(setters) != 1 or steps > _MAX_STEPS:
@@ -263,6 +265,7 @@ def read(folders: list[str]) -> Found:
     there, can't be opened or has no .pex file; a script or subfolder that can't be read goes in Found.unread."""
     found = Found()
     scripts: dict[str, pex.Script] = {}
+    listings: dict[str, list[str]] = {}
     for folder in folders:
         if not os.path.isdir(folder):
             raise SetupError(f"--scripts {folder} isn't a folder. Give the folder that holds the mod's compiled scripts (.pex).")
@@ -280,12 +283,15 @@ def read(folders: list[str]) -> Found:
             raise SetupError(f"--scripts {folder} has no compiled script (.pex) in it or its subfolders. Give the folder the "
                              "compiler writes to. Scripts packed in a .ba2 archive must be extracted first.")
         for path in paths:
-            found.files += 1
             try:
                 with open(path, "rb") as f:
-                    for script in pex.scripts(f.read()):
-                        if scripts.setdefault(script.name.lower(), script) != script:
-                            found.unread.append((path, f"another version of the script {script.name} was read first"))
+                    data = f.read()
+                # The listing is the same for two compiles of one source; its debug lines change with a comment.
+                listing = [x for x in pex.listing(data) if not x.startswith("debug ")]
+                for script in pex.scripts(data):
+                    scripts.setdefault(script.name.lower(), script)
+                    if listings.setdefault(script.name.lower(), listing) != listing:
+                        found.unread.append((path, f"another version of the script {script.name} was read first"))
             except OSError as e:
                 found.unread.append((path, e.strerror or str(e)))
             except pex.PexError as e:
@@ -381,7 +387,7 @@ def _nearest(rx: str, lines: list[Line], common: set[str]) -> list[Line]:
 
 def report(rule_file: dict, folders: list[str], found: Found) -> list[str]:
     """The text `check --scripts` prints after the plan's report."""
-    out = ["", f"Log lines of {found.files} compiled script{'' if found.files == 1 else 's'} in {', '.join(folders)}: "
+    out = ["", f"Log lines of {found.scripts} compiled script{'' if found.scripts == 1 else 's'} in {', '.join(folders)}: "
                f"{len(found.lines)}"]
     out += [f"Not read: {path}: {why}. Its log lines are missing here." for path, why in found.unread]
     if not found.scripts:
@@ -398,6 +404,8 @@ def report(rule_file: dict, folders: list[str], found: Found) -> list[str]:
     common = _rule_words(prefix) if isinstance(prefix, str) else set()
     version = rule_file.get("version", "")
     version = version if isinstance(version, str) else ""
+    # As in papyrus-log-check: 1.0 doesn't match in 1.0.1, 1.0-beta or 0.1.0.
+    whole = rf"(?<![0-9])(?<![0-9]\.){re.escape(version)}(?![.\-]?[0-9A-Za-z])" if version else ""
     samples = [_Samples(x, version) for x in found.lines]
     for kind in ("expect", "forbid"):
         for rule in rule_file.get(kind, []):
@@ -407,7 +415,7 @@ def report(rule_file: dict, folders: list[str], found: Found) -> list[str]:
             pattern = rule["re"].replace("{version}", re.escape(version))
             out += ["", f"{kind} {rule.get('id', '(no id)')}: {pattern}"]
             try:
-                rx = re.compile(pattern)
+                rx = re.compile(rule["re"].replace("{version}", whole))
             except (re.error, OverflowError, RecursionError) as e:
                 out.append(f"  not tried: the regex can't be read ({e})")
                 continue

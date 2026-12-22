@@ -234,7 +234,7 @@ Exit 2, with nothing printed but the reason: `--scripts` without `--rules`; a ru
 
 ### How the report reads
 
-After the plan's own report come the number of scripts and lines, then one block for each `expect` rule and each `forbid` rule of the rule file. `{version}` in a rule's `re` stands for the file's `version`, and each `re` is tried as a Python regular expression. Every line the rule matches is shown, and under a line with a value, the sample text that matched.
+After the plan's own report come the number of scripts and lines, then one block for each `expect` rule and each `forbid` rule of the rule file. `{version}` in a rule's `re` stands for the file's `version` and matches only the whole version (`1.0` doesn't match in `1.0.1`), and each `re` is tried as a Python regular expression. Every line the rule matches is shown, and under a line with a value, the sample text that matched.
 
 The samples are simple values: `True` and `False` for a `{Bool}`, `1` and `0` for an `{Int}`, `1.000000` and `0.000000` for a `{Float}`, the text `text` or nothing for a `{String}` or `{...}` (and the rule file's `version`), and `[Actor <Name (01000800)>]` or `None` for an object. A call's first line has `[12:00:00] ` in front, as the game writes the time. A rule that matches a `{Bool}` written only one way gets the note `but not when the game writes true instead of True` (or the other way round).
 

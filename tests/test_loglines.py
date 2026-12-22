@@ -228,6 +228,24 @@ class CheckTests(Folder):
         _, out, _ = self.check("LAMP: {version}$")
         self.assertIn("expect r1: LAMP: 0\\.1\\.0$\n  matches LampScript.Say: LAMP: {String}\n    with [12:00:00] LAMP: 0.1.0\n", out)
 
+    def test_only_the_whole_version_matches(self):
+        self.traces("LAMP: started 0.1.0.1", "LAMP: started 10.1.0", "LAMP: started 0.1.0-beta", "LAMP: started v0.1.0.")
+        _, out, _ = self.check("LAMP: started v?{version}")
+        self.assertIn("expect r1: LAMP: started v?0\\.1\\.0\n  matches Lamp.A: LAMP: started v0.1.0.\n", out)
+        self.assertEqual(out.count("  matches "), 1)
+
+    def test_a_text_in_a_script_variable_is_not_followed(self):
+        # Another function can change the variable between the assignment and the log line.
+        code = [["assign", "ident:sState", "str:'idle'"], ["callmethod", "ident:Update", "ident:self", "ident:::nonevar"],
+                ["strcat", "ident:::temp0", "str:'LAMP: '", "ident:sState"],
+                ["callstatic", "ident:debug", "ident:Trace", "ident:::nonevar", "ident:::temp0", "int:0"]]
+        fn = {"name": "A", "params": [], "locals": [["::nonevar", "None"], ["::temp0", "String"]], "code": code}
+        self.write("Scripts/Lamp.pex", pex_bytes("Lamp", {"extends": "Quest", "variables": {"sState": "String"},
+                                                          "functions": [fn]}))
+        _, out, _ = self.check("LAMP: lit", r"LAMP: \w+$")
+        self.assertNotIn("idle", out)
+        self.assertIn("matches Lamp.A: LAMP: {String}\n", out)
+
     def test_the_time_is_on_a_calls_first_line_only(self):
         self.case("a line break")
         _, out, _ = self.check("^LAMP: report", r"^\[\d\d:\d\d:\d\d\] LAMP: report$", r"^all \d+ lamps")
@@ -264,6 +282,22 @@ class CheckTests(Folder):
         self.assertNotIn("Not read", self.check("LAMP: ready")[1])
         self.write("Scripts/Old/LampScript.pex", pex_bytes("LampScript", CASES["a loop"]["LampScript"]))
         self.assertIn("another version of the script LampScript was read first", self.check("LAMP: ready")[1])
+
+    def test_a_second_compile_of_the_same_source_is_the_same_script(self):
+        # The compiler can order the functions and number the temporary variables differently.
+        self.case("a log function in another script")
+        text = json.dumps(CASES["a log function in another script"]["LampScript"])
+        again = json.loads(text.replace("::temp0", "::temp7"))
+        again["functions"].reverse()
+        self.assertNotEqual(again, json.loads(text))
+        self.write("Scripts/Old/LampScript.pex", pex_bytes("LampScript", again))
+        self.assertNotIn("Not read", self.check("LAMP: ready")[1])
+
+    def test_the_heading_counts_each_script_once(self):
+        self.case("import Debug")
+        self.write("Scripts/Old/LampScript.pex", pex_bytes("LampScript", CASES["import Debug"]["LampScript"]))
+        self.write("Scripts/Broken.pex", b"not a script")
+        self.assertIn("\nLog lines of 1 compiled script in ", self.check("LAMP: ready")[1])
 
     def test_a_bad_regex_and_a_rule_without_one(self):
         self.case("import Debug")
