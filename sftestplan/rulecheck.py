@@ -154,13 +154,14 @@ class Hit:
     sample: str                       # a whole log line that the rule matches
     needs: list                       # (cell, the value's own words, the text it must hold) for text not seen in the source
     swapped: str = ""                 # sample with true/false in the other letter case, when a value gives them
+    others: tuple = ()                # sample with other values the rule takes, such as OFF for ON
 
     def letters(self) -> int:
         return sum(len(w) for *_, t in self.needs for w in _words(t))
 
 
 def _cells(line: Line) -> list:
-    out: list = list(_STAMP)
+    out: list = list(_STAMP) if line.stamp else []
     for p in line.parts:
         out += list(p) if isinstance(p, str) else [p]
     return out
@@ -236,21 +237,34 @@ def _may_hold(gap: Gap, text: str) -> bool:
     return any(rest in k for k in known) or all(w in _VALUE_WORDS for w in _words(rest))
 
 
+def _other_values(gap: Gap, text: str) -> list[str]:
+    """Values the gap can have in place of text: the script's own, true and false, and another number."""
+    return [*gap.known, *(("true", "True", "false", "False") if _BOOL_RE.search(text) else ()), re.sub(r"\d", "0", text)]
+
+
 def _hit(rule: "Rule", graph: _Graph, line: Line, cells: list, letters: list | None) -> Hit | None:
     texts = _find(graph, cells, letters)
     if texts is None:
         return None
     rx = rule.rx
     for outside in (_OUTSIDE, ""):
-        def put(change=lambda t: t):
-            return "".join((change(texts[i]) if i in texts else outside) if isinstance(c, Gap) else c
-                           for i, c in enumerate(cells))
-        sample = put()
-        if rx.search(sample):
-            needs = [(i, cells[i].text, t) for i, t in sorted(texts.items()) if t and not _may_hold(cells[i], t)]
-            swapped = put(lambda t: _BOOL_RE.sub(lambda m: m.group().title() if m.group().islower()
-                                                 else m.group().lower(), t))
-            return Hit(line, sample, needs, swapped if swapped != sample else "")
+        def put(values: dict):
+            return "".join(values.get(i, outside) if isinstance(c, Gap) else c for i, c in enumerate(cells))
+        if rx.search(put(texts)):
+            needs = []
+            for i, t in sorted(texts.items()):
+                if t and not _may_hold(cells[i], t):       # the rule may also take a text the script does give
+                    text = next((k for k in cells[i].known if rx.search(put({**texts, i: k}))), None)
+                    if text is None:
+                        needs.append((i, cells[i].text, t))
+                    else:
+                        texts[i] = text
+            sample = put(texts)
+            swapped = put({i: _BOOL_RE.sub(lambda m: m.group().title() if m.group().islower() else m.group().lower(), t)
+                           for i, t in texts.items()})
+            others = [s for i, t in texts.items() if t for v in _other_values(cells[i], t)
+                      if (s := put({**texts, i: v})) != sample and rx.search(s)]
+            return Hit(line, sample, needs, swapped if swapped != sample else "", tuple(others))
     rule.unproven = rule.unproven or line       # a lookaround, say, that the sample didn't satisfy
     return None
 
@@ -275,6 +289,7 @@ class Rule:
     hits: list                        # lines whose fixed text gives all the rule's text
     near: Hit | None = None           # else the line that needs the fewest letters from its values
     unproven: Line | None = None      # a line that may match, but the sample made for it didn't
+    untested: bool = False            # the source has a call that writes only a value, so it may write the rule's text
 
 
 def load_rules(data: dict, path: str) -> list[Rule]:
@@ -310,6 +325,7 @@ def test_rules(rules: list[Rule], source: Source) -> None:
                     r.hits.append(h)
                 elif h and (r.near is None or h.letters() < r.near.letters()):
                     r.near = h
+        r.untested = bool(source.blank)
         log.debug("%s rule %s matches %d log lines", r.kind, one_line(r.id), len(r.hits))
         for h in r.hits:
             log.debug("    %s", _where(h.line))
@@ -331,6 +347,9 @@ def _no_line(r: Rule, named: bool) -> tuple[str, str, str]:
         if r.kind == "forbid":
             return "warning", "rule-no-line", (f"no log line in the source can match {name}, so it can only fail on a line "
                                                "the game or another mod writes. Check that this is what it is for.")
+        if r.untested:
+            return "warning", "rule-no-line", (f"no log line in the source has the text of {name}, unless a call under "
+                                               "'Not tested' below writes it. Check its 're' against that call.")
         return "error" if named else "warning", "rule-no-line", (
             f"no log line in the source can match {name}, so it can never pass. Fix its 're', or add the folder of the "
             "script that writes the line with another --source.")
@@ -358,7 +377,7 @@ def _overlaps(rules: list[Rule], uses: dict[str, set[str]]) -> list[tuple[Rule, 
             if shared:
                 out.append((a, b, shared[0]) if len(a.hits) >= len(b.hits) else (b, a, shared[0]))
         for b in rules:
-            if b.kind == "forbid" and all(b.rx.search(h.sample) for h in a.hits):
+            if b.kind == "forbid" and all(b.rx.search(s) for h in a.hits for s in (h.sample, *h.others)):
                 out.append((b, a, a.hits[0]))
     return out
 

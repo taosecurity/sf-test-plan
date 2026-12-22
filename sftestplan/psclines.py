@@ -46,13 +46,14 @@ class Line:
     parts: tuple          # str and Gap, in order, without the time the game puts first
     path: str
     line: int
+    stamp: bool = True    # False for what follows a line break: the game puts the time only in front of the first line
 
     def show(self) -> str:
         return "".join(p if isinstance(p, str) else "{" + p.text + "}" for p in self.parts)
 
     def fixed(self) -> bool:
-        """Whether the line has any letters or digits of its own."""
-        return any(ch.isalnum() for p in self.parts if isinstance(p, str) for ch in p)
+        """Whether the source shows any letters or digits of the line, in its own text or in a text a value can be."""
+        return any(ch.isalnum() for p in self.parts for x in ([p] if isinstance(p, str) else p.known) for ch in x)
 
 
 @dataclass
@@ -253,6 +254,7 @@ class _Reader:
     def __init__(self, scripts: list[Script]):
         self.scripts = {s.name: s for s in scripts}
         self.sites: dict[str, list[Call]] = {}
+        self.texts: dict[tuple, tuple] = {}        # (function, gap) -> the gap's known texts
         for s in scripts:
             for f in s.functions:
                 for c in f.calls:
@@ -271,8 +273,24 @@ class _Reader:
             script = self.scripts[script].parent
         return None
 
+    def _extends(self, script: str, base: str) -> bool:
+        seen = set()
+        while script in self.scripts and script not in seen:
+            seen.add(script)
+            script = self.scripts[script].parent
+            if script == base:
+                return True
+        return False
+
+    def writes(self, c: Call) -> bool:
+        """Whether c calls one of Debug's functions, by its full name or through `Import Debug`."""
+        script = c.func.script
+        return c.name in _TRACES and (c.qualifier == "debug" or c.qualifier is None and "debug" in script.imports and
+                                      self._home(script.name, c.name) is None)
+
     def calls_of(self, f: Function) -> list[Call]:
-        """Every call that may run f. A call on some other object counts for each script with that function."""
+        """Every call that may run f. A call on some other object counts for each script with that function, and a
+        script's call of its own function also runs the version of a script that extends it."""
         out = []
         for c in self.sites.get(f.name, []):
             caller = c.func.script
@@ -280,41 +298,47 @@ class _Reader:
                 home = self._home(caller.parent if c.qualifier == "parent" else caller.name, f.name)
                 if home is None and c.qualifier is None and f.script.name in caller.imports:
                     home = f.script.name
-                if home == f.script.name:
+                if home == f.script.name or c.qualifier != "parent" and self._extends(f.script.name, caller.name):
                     out.append(c)
             elif c.qualifier == f.script.name or c.qualifier not in self.scripts and c.qualifier != "debug":
                 out.append(c)
         return out
 
-    def _texts(self, tokens: list[Token], f: Function, depth: int = 0) -> list[str]:
+    def _texts(self, tokens: list[Token], f: Function, seen: set) -> list[str]:
         """The fixed texts an expression can give: its own, or those of the function or name it takes them from."""
         out = []
         for p in _template(tokens, f):
             if isinstance(p, str):
-                out += [p] if p else []
-            elif depth < _MAX_DEPTH:
-                out += self._known(p, f, depth + 1)
+                out += [x for x in p.split("\n") if x]
+            else:
+                out += self._known(p, f, seen)
         return out
 
-    def _known(self, gap: Gap, f: Function, depth: int = 0) -> list[str]:
-        """The fixed texts a gap can hold: what the function it calls returns, or what the script sets its name to."""
+    def _known(self, gap: Gap, f: Function, seen: set) -> list[str]:
+        """The fixed texts a gap can hold: what the function it calls returns, or what the script sets its name to.
+        seen holds the names already followed, as `msg = msg + "x"` leads back to msg."""
         out = []
+        local = gap.var and _local(f, gap.var)
+        key = (f.script.name, f.name if local else "", gap.call, gap.var)
+        if key in seen:
+            return out
+        seen.add(key)
         if gap.call:
             home = self._home(f.script.name, gap.call)
             for g in self.scripts[home].functions if home else []:
                 for i, t in enumerate(g.body):
                     if g.name == gap.call and _is(t, "return"):
-                        out += self._texts(_statement(g.body, i + 1), g, depth)
+                        out += self._texts(_statement(g.body, i + 1), g, seen)
         elif gap.var and gap.var not in {n for n, _ in f.params}:
-            sets = [(f, v) for _, v in _assignments(f.body, gap.var)] if _local(f, gap.var) else []
+            sets = [(f, v) for _, v, _ in _assignments(f.body, gap.var)] if local else []
             if not sets:         # a name of the script itself: any of its functions may set it
                 everywhere = Function("", f.script, [], f.script.tokens)
-                sets = [(everywhere, v) for _, v in _assignments(f.script.tokens, gap.var)]
+                sets = [(everywhere, v) for _, v, _ in _assignments(f.script.tokens, gap.var)]
             if self._record(gap.var, f.script):
                 out.append(gap.text)
             for g, v in sets:       # a property's line ends in words such as Auto Const
                 stop = next((n for n, t in enumerate(v) if _is(t, "auto", "const", "mandatory", "hidden")), len(v))
-                out += self._texts(v[:stop], g, depth)
+                out += self._texts(v[:stop], g, seen)
         elif gap.var:                # a parameter: the texts the function compares it with (asMenuName == "...")
             b = f.body
             out += [_literal(b[i + 2]) for i in range(len(b) - 2)
@@ -330,11 +354,19 @@ class _Reader:
 
     def fill(self, parts: list, f: Function, line: int, depth: int = 0, seen: tuple = ()) -> list[Line]:
         """The lines `parts` gives when each gap that is a parameter of f is filled from the calls of f."""
-        parts = [Gap(p.text, p.var, p.call, p.known or tuple(self._known(p, f))) if isinstance(p, Gap) else p
-                 for p in _use_locals(parts, f)]
+        return [x for v in _use_params(_use_locals(parts, f), f) for x in self._fill(v, f, line, depth, seen)]
+
+    def _with_known(self, p: Gap, f: Function) -> Gap:
+        key = (id(f), p)
+        if key not in self.texts:
+            self.texts[key] = p.known or tuple(self._known(p, f, set()))
+        return Gap(p.text, p.var, p.call, self.texts[key])
+
+    def _fill(self, parts: list, f: Function, line: int, depth: int, seen: tuple) -> list[Line]:
+        parts = [self._with_known(p, f) if isinstance(p, Gap) else p for p in parts]
         here = [Line(_merge(parts), f.script.path, line)]
         names = [n for n, _ in f.params]
-        used = {p.var for p in parts if isinstance(p, Gap) and p.var in names and not _assignments(f.body, p.var)}
+        used = {p.var for p in parts if isinstance(p, Gap) and p.var in names and len(_assignments(f.body, p.var)) < 2}
         if not used or depth >= _MAX_DEPTH or f in seen:
             return here
         out = []
@@ -369,11 +401,18 @@ def _statement(tokens: list[Token], at: int) -> list[Token]:
     return tokens[at:end]
 
 
-def _assignments(tokens: list[Token], var: str) -> list[tuple[str, list[Token]]]:
-    """(operator, value) of each statement that sets var."""
-    return [(tokens[i + 1].text, _statement(tokens, i + 2)) for i in range(1, len(tokens) - 1)
-            if tokens[i + 1].text in ("=", "+=") and tokens[i].kind == "id" and tokens[i].text.lower() == var
-            and tokens[i - 1].kind in ("nl", "id")]
+def _assignments(tokens: list[Token], var: str) -> list[tuple[str, list[Token], bool]]:
+    """(operator, value, sure) of each statement that sets var. sure: it declares var, or no If or While is around it."""
+    out, depth = [], 0
+    for i in range(1, len(tokens) - 1):
+        t = tokens[i]
+        if t.kind != "id":
+            continue
+        if tokens[i - 1].kind == "nl":
+            depth += _is(t, "if", "while") - _is(t, "endif", "endwhile")
+        if tokens[i + 1].text in ("=", "+=") and t.text.lower() == var and tokens[i - 1].kind in ("nl", "id"):
+            out.append((tokens[i + 1].text, _statement(tokens, i + 2), depth == 0 or tokens[i - 1].kind == "id"))
+    return out
 
 
 def _local(f: Function, var: str) -> bool:
@@ -390,13 +429,38 @@ def _use_locals(parts: list, f: Function) -> list:
     for p in parts:
         if isinstance(p, Gap) and p.var and p.var not in names and _local(f, p.var):
             sets = _assignments(f.body, p.var)
-            if sets and sets[0][0] == "=" and all(op == "+=" for op, _ in sets[1:]):
+            if sets and sets[0][0] == "=" and sets[0][2] and all(op == "+=" for op, *_ in sets[1:]):
                 value = _template(sets[0][1], f)
                 if any(t.kind == "str" for t in sets[0][1]) or any(isinstance(x, Gap) and x.call for x in value):
                     out += value + ([Gap(p.text + "...", p.var)] if len(sets) > 1 else [])
                     continue
         out.append(p)
     return out
+
+
+def _use_params(parts: list, f: Function) -> list[list]:
+    """parts for each value a parameter of f can have when f sets it once itself (`asText = "MyMod: " + asText`)."""
+    out: list[list] = [[]]
+    names = {n for n, _ in f.params}
+    for p in parts:
+        ways = [[p]]
+        sets = _assignments(f.body, p.var) if isinstance(p, Gap) and p.var in names else []
+        if len(sets) == 1:
+            op, value, sure = sets[0]
+            new = ([p] if op == "+=" else []) + _template(value, f)
+            ways = [new] if sure else [[p], new]
+        out = [o + w for o in out for w in ways]
+    return out
+
+
+def _physical(line: Line) -> list[Line]:
+    """line cut at its line breaks: papyrus-log-check reads each line of the log on its own."""
+    rows: list[list] = [[]]
+    for p in line.parts:
+        first, *rest = p.split("\n") if isinstance(p, str) else [p]
+        rows[-1].append(first)
+        rows += [[x] for x in rest]
+    return [Line(parts, line.path, line.line, n == 0) for n, r in enumerate(rows) if (parts := _merge(r))]
 
 
 def _merge(parts: list) -> tuple:
@@ -437,16 +501,15 @@ def read_source(folders: list[str]) -> Source:
     reader = _Reader(scripts)
     lines, blank, seen = [], [], set()
     for s in scripts:
-        own = {f.name for f in s.functions}
         for f in s.functions:
             for c in f.calls:
-                if c.name not in _TRACES or not (c.qualifier == "debug" or c.qualifier is None and c.name not in own):
+                if not reader.writes(c):
                     continue
                 text = next((v for n, v in c.args if n not in _NOT_TEXT), [])
-                for x in reader.fill(_template(text, f), f, c.line):
-                    if x.parts in seen:
+                for x in (y for whole in reader.fill(_template(text, f), f, c.line) for y in _physical(whole)):
+                    if (x.parts, x.stamp) in seen:
                         continue
-                    seen.add(x.parts)
+                    seen.add((x.parts, x.stamp))
                     (lines if x.fixed() else blank).append(x)
     log.debug("source: %d scripts, %d log lines, %d with no text of their own", len(scripts), len(lines), len(blank))
     return Source(len(scripts), lines, blank)

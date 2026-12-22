@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -162,6 +163,93 @@ EndFunction
         lines = self.lines()
         self.assertIn("{Prefix}filled", lines)
         self.assertEqual(self.codes([rule("oil", "OIL: filled$")]), [])
+
+    # ---- texts a value can be
+
+    def body(self, code, more=""):
+        """One script: a function with this code, then more functions."""
+        self.only('"LAMP: fixed"')
+        self.script("MainScript.psc", "Scriptname Lamp:MainScript\nFunction A()\n" + code +
+                    '\nDebug.Trace("LAMP: fixed")\nEndFunction\n' + more)
+
+    def test_a_call_whose_whole_text_is_one_value_is_tested_by_its_known_texts(self):
+        self.body('String msg\nIf lit\nmsg = "LAMP: on"\nElse\nmsg = "LAMP: off"\nEndIf\nDebug.Trace(msg)\nDebug.Trace(T())',
+                  'String Function T()\nReturn "LAMP: built"\nEndFunction\n')
+        self.assertEqual(self.codes([rule("on", "LAMP: on$"), rule("built", "LAMP: built$")]), [])
+
+    def test_a_call_with_no_known_text_makes_a_rule_with_no_line_a_warning(self):
+        self.body("Debug.Trace(Label)")
+        code, out, _ = self.check([rule("gone", "LAMP: steady")])
+        self.assertEqual(code, 0, out)
+        self.assertIn("expect rule 'gone', unless a call under 'Not tested' below writes it", out)
+
+    def test_a_text_built_from_itself_is_followed_once(self):
+        self.body('String msg = "Report:"\n' + "".join(f'msg = msg + ", oil{n} " + Oil\n' for n in range(8)) +
+                  'Debug.Trace("LAMP: " + msg)')
+        with mock.patch.object(psclines, "_template", wraps=psclines._template) as made:
+            psclines.read_source([self.src])
+        self.assertLess(made.call_count, 100)
+        self.assertEqual(self.codes([rule("r", "LAMP: Report:, oil0 ")]), [])
+
+    def test_text_added_inside_an_if_may_be_missing(self):
+        self.body('String note\nIf full\nnote = "; refilled"\nEndIf\nDebug.Trace("LAMP: placed " + n + note)')
+        self.assertEqual(self.codes([rule("bare", r"LAMP: placed \d+$"), rule("full", r"LAMP: placed \d+; refilled$")]), [])
+
+    def test_text_a_name_always_gets_is_part_of_the_line(self):
+        self.body('String note\nIf full\nn = 2\nEndIf\nnote = "; refilled"\nDebug.Trace("LAMP: placed " + n + note)')
+        self.assertIn("LAMP: placed {n}; refilled", self.lines())
+
+    def test_a_log_function_that_changes_its_own_parameter(self):
+        self.body('Say("ready")\nTell("")', '''Function Say(String asText)
+    asText = "LAMP: " + asText
+    Debug.Trace(asText)
+EndFunction
+Function Tell(String asWho)
+    If asWho == ""
+        asWho = "nobody"
+    EndIf
+    Debug.Trace("LAMP: told " + asWho + ".")
+EndFunction
+''')
+        lines = self.lines()
+        self.assertIn("LAMP: ready", lines)
+        self.assertNotIn("ready", lines)
+        self.assertIn("LAMP: told nobody.", lines)
+        self.assertIn("LAMP: told .", lines)
+
+    def test_a_script_that_replaces_its_parents_log_function(self):
+        self.script("OtherScript.psc", '''Scriptname Lamp:OtherScript extends Lamp:MainScript
+Function Log(String asText)
+    Debug.Trace("OIL: " + asText)
+EndFunction
+''')
+        lines = self.lines()
+        self.assertIn("LAMP: ready", lines)
+        self.assertIn("OIL: ready", lines)          # MainScript's own calls, on an object with OtherScript
+
+    def test_a_trace_function_of_a_parent_is_not_debugs(self):
+        self.script("BaseScript.psc", BASE + 'Function Trace(String asText)\nDebug.Trace("OIL: " + asText)\nEndFunction\n')
+        call = 'Scriptname Lamp:OtherScript extends Lamp:BaseScript\nFunction Go()\nTrace("filled")\nEndFunction\n'
+        self.script("OtherScript.psc", call)
+        lines = self.lines()
+        self.assertIn("OIL: filled", lines)
+        self.assertNotIn("filled", lines)
+        self.script("OtherScript.psc", call.replace("Lamp:BaseScript", "Quest\nImport Debug"))
+        self.assertIn("filled", self.lines())
+
+    def test_a_line_break_starts_a_new_log_line(self):
+        self.body(r'Debug.Trace("LAMP: report\nall lamps lit")')
+        self.assertEqual(self.codes([rule("first", "LAMP: report$"), rule("next", "^all lamps lit$"),
+                                     rule("both", r"LAMP: report\s+all")]), [("error", "rule-no-line", "both")])
+
+    def test_every_value_a_rule_takes_is_looked_at(self):
+        self.body('Debug.Trace("LAMP: state " + S())\nDebug.Trace("LAMP: " + n + " broken, lit " + b)',
+                  'String Function S()\nIf full\nReturn "refilled"\nEndIf\nReturn "drained"\nEndFunction\n')
+        self.assertEqual(self.codes([rule("state", "LAMP: state (fried|refilled|drained)")]), [])
+        expect = [rule("state", "LAMP: state (refilled|drained)"), rule("n", r"LAMP: \d+ broken, lit ([Tt]rue|[Ff]alse)")]
+        for bad in ("state refilled", "state drained", "[1-9] broken", "lit [Tt]rue", "lit [Ff]alse"):
+            self.assertEqual(self.codes(expect, [rule("bad", bad)]), [], bad)
+        self.assertEqual(self.codes(expect, [rule("bad", r"\d broken")]), [("warning", "rule-also-matches", "bad")])
 
     # ---- a rule no line can match
 
