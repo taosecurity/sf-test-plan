@@ -2,12 +2,11 @@
 
 ## 0.6.0 (unreleased)
 
-This release changes a plan by command, and tests each log rule against the lines your scripts really write.
+This release changes a test plan by command.
 
 ### What's new
 
 - `edit insert` puts a new group before a heading, and `edit smoke` adds or removes `smoke: yes` on named checks. Both only print the change until you add `--write`, and every other byte of the plan stays the same, line endings included. Nothing is written when the plan would then have an error, a check would move, or a new check would take an id that the results file names.
-- `check --rules FILE --source DIR` reads the mod's `.psc` scripts and names each rule whose text the scripts don't have, each rule that matches another check's line, and each rule that takes true or false in one letter case only. These are warnings. It reads the calls of `Debug.Trace` and Debug's other functions that write to the Papyrus log.
 
 ### Example
 
@@ -32,12 +31,6 @@ This release changes a plan by command, and tests each log rule against the line
      - [ ] Save, quit to the main menu and load the save.
     Beacon.testplan.md: 4 groups, 7 checks, 5 smoke; 0 errors, 0 warnings
     Written: Beacon.testplan.md
-
-    > sf-test-plan check examples\Beacon.testplan.md --rules examples\Beacon.logrules.json --source scripts
-    examples\Beacon.testplan.md:28: warning rule-no-line: no log line in the source has the text of expect rule 'placed'. The closest is scripts\BeaconScript.psc:12 "BeaconMod: {aiCount} beacons restored", which it matches only when {aiCount} holds text like "beacon placed".
-    examples\Beacon.testplan.md: warning rule-no-line: no log line in the source has the text of forbid rule 'no-light'. The closest is scripts\BeaconScript.psc:12 "BeaconMod: {aiCount} beacons restored", which it matches only when {aiCount} holds text like "light failed".
-    examples\Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 2 warnings
-    Source: 1 script, 3 log lines
 
 ## 0.5.2 (2026-12-17)
 

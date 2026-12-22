@@ -35,7 +35,7 @@ Broken.testplan.md: 3 groups, 6 checks, 5 smoke; 1 errors, 0 warnings
 - Open the page in any browser beside the game (or on your phone), and mark each step Pass, Fail or Skip with a note.
 - Your marks stay in that browser. **Export** saves them to a file you can keep, share with a tester, or turn into a results log next to your plan.
 - If your mod writes Papyrus log lines, sf-test-plan can also read a [papyrus-log-check](https://github.com/taosecurity/papyrus-log-check) report and mark the steps the log proves. It can also start the rule file that papyrus-log-check needs, from the steps in your plan.
-- `edit` adds a group or changes the smoke test without touching the rest of the plan, and `check --source` tests your log rules against the lines your scripts can write.
+- `edit` adds a group or changes the smoke test without touching the rest of the plan.
 - It needs only Python. The page works offline, loads nothing from the internet, and nothing is ever uploaded.
 
 ## Install (two minutes)
@@ -115,7 +115,7 @@ The whole format, every warning and every file sf-test-plan reads or writes are 
 | Command | What it does |
 |---|---|
 | `sf-test-plan build PLAN [--out PAGE] [--rules FILE] [--style FILE]` | Checks the plan and writes the page (default: the plan's name with `.html`). |
-| `sf-test-plan check PLAN [--rules FILE] [--source DIR] [--style FILE]` | Checks the plan for mistakes without writing anything. With `--rules`, it also checks every `log:` id against a papyrus-log-check rule file. With `--source` too, it tests those rules against your scripts. With `--style`, it also checks your own writing rules. |
+| `sf-test-plan check PLAN [--rules FILE] [--style FILE]` | Checks the plan for mistakes without writing anything. With `--rules`, it also checks every `log:` id against a papyrus-log-check rule file. With `--style`, it also checks your own writing rules. |
 | `sf-test-plan edit insert PLAN GROUP --before HEADING [--write]` | Puts a new group before a heading. Without `--write` it only prints the change. |
 | `sf-test-plan edit smoke PLAN [--add IDS] [--remove IDS] [--write]` | Adds or removes `smoke: yes` on the named checks. Without `--write` it only prints the change. |
 | `sf-test-plan import MARKS --plan PLAN` | Adds a marks file (from the page's Export button) to `<plan>.results.json` as one results row, and prints the tally. Build again to show it on the page. |
@@ -206,34 +206,6 @@ Written: Beacon.testplan.md
 ```
 
 `edit` writes nothing when the plan would then have an error, when a check that was there would change or get another id, or when a new check would take an id that the plan's results file already names. It reads those ids from the results notes that `import` writes (`2.1 fail: ...; 3.1: ...`), so an id mentioned in notes you typed in some other form isn't seen. FORMAT.md section 8 has the rest.
-
-### Testing rules against your scripts
-
-A log rule whose words differ from what your script writes can never pass, and a forbid rule like that never fails. `check --rules FILE --source DIR` reads the mod's `.psc` files and tests each rule against the lines those scripts can write with `Debug.Trace` and Debug's other functions that write to the Papyrus log. Here a made-up script, `scripts\BeaconScript.psc`, logs through its own function:
-
-```papyrus
-Function PlaceBeacon(ObjectReference akSpot)
-    Log("placed beacon at " + akSpot)
-EndFunction
-
-Function Log(String asText)
-    Debug.Trace("BeaconMod: " + asText)
-EndFunction
-```
-
-The script also writes `loaded` and `beacons restored` lines in the same way. The rule file expects "beacon placed", which the script never writes:
-
-```
-> sf-test-plan check examples\Beacon.testplan.md --rules examples\Beacon.logrules.json --source scripts
-examples\Beacon.testplan.md:28: warning rule-no-line: no log line in the source has the text of expect rule 'placed'. The closest is scripts\BeaconScript.psc:12 "BeaconMod: {aiCount} beacons restored", which it matches only when {aiCount} holds text like "beacon placed".
-examples\Beacon.testplan.md: warning rule-no-line: no log line in the source has the text of forbid rule 'no-light'. The closest is scripts\BeaconScript.psc:12 "BeaconMod: {aiCount} beacons restored", which it matches only when {aiCount} holds text like "light failed".
-examples\Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 2 warnings
-Source: 1 script, 3 log lines
-```
-
-`{aiCount}` stands for a value that is only known in the game. The check lets a value hold any quoted text of the scripts, so it names a rule only when the scripts don't have its text. It also reports a rule that matches another check's line, and a rule that takes `true` or `false` in one letter case only. `--source` can be repeated, and `--verbose` lists the lines each rule matches.
-
-What it can't see: it doesn't read user logs or the severity, it doesn't see values set in the plugin, and it doesn't test `explain` or `ignore` rules. So treat a warning as a line to look at, not as proof, and test a rule without a warning in the game too. The warnings don't change the exit code. FORMAT.md section 9 has the rest.
 
 ### import
 

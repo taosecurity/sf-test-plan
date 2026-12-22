@@ -59,14 +59,6 @@ It prints `examples/Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 0
   `group.md` holds one `## <number> <title>` group and its checks. Pick a number no group has and no results row
   names. Exit 1 means the plan would have an error and exit 2 means the edit is refused; neither writes anything.
 
-- Test the rule file against the mod's scripts, before a test round:
-
-      python -I sf_test_plan.py check MyMod.testplan.md --rules MyMod.logrules.json --source Scripts/Source/User
-
-  `rule-no-line`, `rule-value`, `rule-also-matches` and `rule-case` name the rule and the script line. They are
-  warnings (exit 0). Values set in the plugin aren't seen, so look at the line before you change a rule. No warning
-  isn't proof: a value may hold any quoted text of the scripts (FORMAT.md section 9).
-
 - After a test round, add the marks file the tester exported to the plan's results, then rebuild to show them:
 
       python -I sf_test_plan.py import my-mod-0.1.0-marks-20261120-2130.json --plan MyMod.testplan.md
@@ -152,7 +144,7 @@ Run `check` after every edit and fix what it reports before building.
 | Command | Reads | Writes |
 |---|---|---|
 | `build` | the plan; `<plan>.results.json` if present; `--rules` file if given | the page (`--out`, default `<plan>.html`; never the plan, the results file or the `--rules` file, and refuses an output that is a symbolic link, a read-only file or not a regular file) |
-| `check` | the plan; `--rules` file if given; with `--source`, the `.psc` files in those folders and their subfolders | nothing |
+| `check` | the plan; `--rules` file if given | nothing |
 | `edit` | the plan; the group file (`insert`); the plan's results file; `--rules` and `--style` files if given | the plan, only with `--write` (refuses a symbolic link, a read-only file or not a regular file) |
 | `import` | a marks file; the plan; the results file | `<plan>.results.json` (new row first) |
 | `logs` | a papyrus-log-check JSON report; the plan | a marks file (`--out`, default `<report>.marks.json`; never the plan, the report or the results file; an existing file is replaced only with `--force`; and refuses an output that is a symbolic link, a read-only file or not a regular file) |

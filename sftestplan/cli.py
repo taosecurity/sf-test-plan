@@ -13,7 +13,7 @@ import stat
 import sys
 import tempfile
 
-from . import builds, edit, model, ngplus, parse, psclines, render, results, rulecheck, rules, style
+from . import builds, edit, model, ngplus, parse, render, results, rules, style
 from .model import SetupError
 
 log = logging.getLogger("sf-test-plan")
@@ -72,19 +72,8 @@ def _parse_with_style(args, rule_ids: set[str] | None) -> model.Plan:
 
 
 def cmd_check(args) -> int:
-    if not args.source:
-        return _report(_parse_with_style(args, _rule_ids(args)))
-    if not args.rules:
-        raise SetupError("--source needs --rules FILE: it tests that file's rules against the scripts.")
-    rule_file = parse.load_rule_file(args.rules)
-    source = psclines.read_source(args.source)
-    plan = _parse_with_style(args, parse.rule_ids_of(rule_file, args.rules))
-    rulecheck.apply(plan, rule_file, args.rules, source)
-    code = _report(plan)
-    values = sum(x.only_values() for x in source.lines)
-    print(f"Source: {_count(source.files, 'script')}, {_count(len(source.lines), 'log line')}"
-          + (f", {values} of them only a value" if values else ""))
-    return code
+    plan = _parse_with_style(args, _rule_ids(args))
+    return _report(plan)
 
 
 def _load_for_page(args):
@@ -813,9 +802,6 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("check", parents=[common], help="check the plan for mistakes, without writing a page")
     c.add_argument("plan")
     c.add_argument("--rules", metavar="FILE", help="papyrus-log-check rule file: check the log: ids against it")
-    c.add_argument("--source", action="append", metavar="DIR",
-                   help="folder with the mod's .psc files (repeat for several): with --rules, also test each rule "
-                        "against the lines the scripts can write to the log")
     c.add_argument("--style", metavar="FILE", help=style_help)
     c.set_defaults(func=cmd_check)
 
