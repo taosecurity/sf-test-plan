@@ -763,6 +763,9 @@ def cmd_edit(args) -> int:
         print("Dry run: nothing was written. Add --write to make the change.")
         return 0
     _refuse_unsafe_output(args.plan, f"The plan {args.plan}", "Edit a regular, writable copy of it")
+    if os.stat(args.plan).st_nlink > 1:   # the write replaces this name only
+        raise SetupError(f"The plan {args.plan} is a hard link: the same file has another name, which would keep the "
+                         "old text, so nothing was written. Edit a copy of it.")
     _write_atomic(args.plan, new_text, "The plan is unchanged. Check that its folder is writable.")
     log.debug("wrote %s (%d characters)", args.plan, len(new_text))
     print(f"Written: {args.plan}")
@@ -848,8 +851,9 @@ def build_parser() -> argparse.ArgumentParser:
     ins.set_defaults(func=cmd_edit)
     sm = edits.add_parser("smoke", parents=[edit_common], help="add or remove 'smoke: yes' on named checks")
     sm.add_argument("plan")
-    sm.add_argument("--add", action="append", metavar="IDS", help="check ids to put in the smoke test, such as 1.2,3.1")
-    sm.add_argument("--remove", action="append", metavar="IDS", help="check ids to take out of the smoke test")
+    ids_help = "separated by commas (1.2,3.1), or by spaces inside quotes (\"1.2 3.1\")"
+    sm.add_argument("--add", action="append", metavar="IDS", help=f"check ids to put in the smoke test, {ids_help}")
+    sm.add_argument("--remove", action="append", metavar="IDS", help=f"check ids to take out of the smoke test, {ids_help}")
     sm.set_defaults(func=cmd_edit)
 
     n = sub.add_parser("new", parents=[common], help="write a starter plan")
@@ -916,13 +920,14 @@ def main(argv: list[str] | None = None) -> int:
         _setup_logging(args.verbose, args.log)
         return args.func(args)
     except SetupError as e:
-        log.debug("setup error: %s", e)
-        print(f"sf-test-plan: {e}", file=sys.stderr)
+        message = model.one_line(str(e))
+        log.debug("setup error: %s", message)
+        print(f"sf-test-plan: {message}", file=sys.stderr)
         return 2
     except Exception as e:  # noqa: BLE001 - an unexpected failure still gets exit 2 and a readable message
         log.exception("unexpected error")
-        print(f"sf-test-plan: unexpected error: {type(e).__name__}: {e}. Run again with --log sf-test-plan.log and "
-              "report it with that file at " + model.URL + "/issues", file=sys.stderr)
+        print(f"sf-test-plan: unexpected error: {type(e).__name__}: {model.one_line(str(e))}. Run again with "
+              "--log sf-test-plan.log and report it with that file at " + model.URL + "/issues", file=sys.stderr)
         return 2
     finally:
         for h in list(log.handlers):

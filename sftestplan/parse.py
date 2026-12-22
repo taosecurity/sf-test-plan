@@ -1,6 +1,7 @@
 """Markdown plan parser and linter (chunk C1). Interface frozen by the master; see FORMAT.md section 1."""
 from __future__ import annotations
 
+import codecs
 import json
 import logging
 import os
@@ -458,6 +459,9 @@ def _read_text(path: str, what: str) -> str:
         raise SetupError(f"{path} is a folder, not a {what}. Give the file's path.")
     except OSError as e:
         raise SetupError(f"can't read the {what} {path}: {e.strerror}. Check that the file exists and you can open it.")
+    if what == "plan" and data.startswith(codecs.BOM_UTF8 * 2):   # one is fine; the second would hide the title
+        raise SetupError(f"{path} starts with two byte order marks (invisible characters some editors add). Save it as "
+                         "UTF-8 without a byte order mark in your editor.")
     try:
         return data.decode("utf-8-sig")
     except UnicodeDecodeError as e:

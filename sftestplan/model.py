@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 TOOL = "sf-test-plan"
@@ -38,6 +39,22 @@ COMMAND_PATTERN = (
 COMMAND_RE = re.compile(COMMAND_PATTERN)
 
 
+def one_line(text: str) -> str:
+    """Text from a plan, zip or archive, safe to print on one line (0.5.1): line breaks, escape codes and other control
+    or format characters (bidi marks, zero-width characters) are written as \\n, \\r, \\t or \\uXXXX, so a name
+    in a downloaded zip can't fake a line or rewrite the terminal. Ordinary text comes back unchanged."""
+    out = []
+    for ch in text:
+        if ch in "\n\r\t":
+            out.append({"\n": "\\n", "\r": "\\r", "\t": "\\t"}[ch])
+        elif unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp"):
+            n = ord(ch)
+            out.append(f"\\u{n:04x}" if n < 0x10000 else f"\\U{n:08x}")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
 @dataclass
 class Problem:
     level: str      # "error" or "warning"
@@ -47,7 +64,7 @@ class Problem:
 
     def format(self, path: str) -> str:
         where = f"{path}:{self.line}" if self.line else path
-        return f"{where}: {self.level} {self.code}: {self.message}"
+        return one_line(f"{where}: {self.level} {self.code}: {self.message}")   # the message quotes the plan
 
 
 @dataclass

@@ -18,12 +18,11 @@ import re
 import shutil
 import struct
 import tempfile
-import unicodedata
 import zipfile
 import zlib
 
 from . import pex, results
-from .model import SetupError
+from .model import SetupError, one_line
 
 log = logging.getLogger("sf-test-plan")
 
@@ -277,22 +276,6 @@ def compare(tested: str, built: str, pins: dict | None = None) -> dict:
                          "unencrypted mod zips.")
     except OSError as e:
         raise SetupError(f"can't read {one_line(tested)} or {one_line(built)}, or write a temporary file: {e.strerror or e}.")
-
-
-def one_line(text: str) -> str:
-    """A name from a zip or archive, safe to print on one line (0.5.1): line breaks, escape codes and other control
-    or format characters (bidi marks, zero-width characters) are written as \\n, \\r, \\t or \\uXXXX, so a name
-    in a downloaded zip can't fake a line or rewrite the terminal. Ordinary names come back unchanged."""
-    out = []
-    for ch in text:
-        if ch in "\n\r\t":
-            out.append({"\n": "\\n", "\r": "\\r", "\t": "\\t"}[ch])
-        elif unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp"):
-            n = ord(ch)
-            out.append(f"\\u{n:04x}" if n < 0x10000 else f"\\U{n:08x}")
-        else:
-            out.append(ch)
-    return "".join(out)
 
 
 def _compare(tested: str, built: str, pins: dict) -> dict:

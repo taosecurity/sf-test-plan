@@ -211,8 +211,46 @@ class OutputSafety(unittest.TestCase):
         for text in (readme, agents):
             self.assertIn("read-only", text)
             self.assertIn("symbolic link", text)
-            self.assertNotIn("hard link", text)
             self.assertNotIn("file id", text)
+        self.assertIn("(refuses a symbolic link, a hard link, a read-only file", agents)   # edit --write
+
+
+class ControlCharacters(unittest.TestCase):
+    """Problem messages and error lines show a plan's control characters as escapes, and other text as it is."""
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.d = d.name
+
+    def file(self, name, text):
+        path = os.path.join(self.d, name)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        return path
+
+    def test_problem_messages(self):
+        plan = self.file("p.md", "# T\nrun: a\n\n## 1 G\n- [ ] one\n  smoke: \x1b[31mred\x07\n- [ ] two\n")
+        for argv in (("check", plan), ("check", plan, "--verbose"), ("build", plan), ("render", plan),
+                     ("edit", "smoke", plan, "--add", "1.2")):
+            code, out, err = run(*argv)
+            self.assertEqual(code, 0, out + err)
+            self.assertIn("'smoke: \\u001b[31mred\\u0007' isn't yes or no", out + err)
+            self.assertNotIn("\x1b", out + err, argv)
+
+    def test_error_line(self):
+        missing = os.path.join(self.d, "no\x1b[31m.md")
+        code, out, err = run("check", missing, "--verbose")
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("sf-test-plan: can't ", err)
+        self.assertIn("no\\u001b[31m.md", err)
+        self.assertNotIn("\x1b", err)
+
+    def test_ordinary_text_is_unchanged(self):
+        plan = self.file("p.md", "# T\nrun: a\n\n## 1 G\n- [ ] one\n  smoke: C:\\new \u00e9 \u65e5\u672c \U0001f680\n")
+        code, out, _ = run("check", plan)
+        self.assertEqual(code, 0)
+        self.assertIn("'smoke: C:\\new \u00e9 \u65e5\u672c \U0001f680' isn't yes or no", out)
 
 
 if __name__ == "__main__":

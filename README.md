@@ -117,7 +117,7 @@ The whole format, every warning and every file sf-test-plan reads or writes are 
 | `sf-test-plan build PLAN [--out PAGE] [--rules FILE] [--style FILE]` | Checks the plan and writes the page (default: the plan's name with `.html`). |
 | `sf-test-plan check PLAN [--rules FILE] [--style FILE]` | Checks the plan for mistakes without writing anything. With `--rules`, it also checks every `log:` id against a papyrus-log-check rule file. With `--style`, it also checks your own writing rules. |
 | `sf-test-plan edit insert PLAN GROUP --before HEADING [--write]` | Puts a new group before a heading. Without `--write` it only prints the change. |
-| `sf-test-plan edit smoke PLAN [--add IDS] [--remove IDS] [--write]` | Adds or removes `smoke: yes` on the named checks. Without `--write` it only prints the change. |
+| `sf-test-plan edit smoke PLAN [--add IDS] [--remove IDS] [--write]` | Adds or removes `smoke: yes` on the named checks. Separate ids with commas (`1.2,3.1`), or with spaces inside quotes (`"1.2 3.1"`). Without `--write` it only prints the change. |
 | `sf-test-plan import MARKS --plan PLAN` | Adds a marks file (from the page's Export button) to `<plan>.results.json` as one results row, and prints the tally. Build again to show it on the page. |
 | `sf-test-plan logs REPORT --plan PLAN [--mod NAME] [--out MARKS] [--force]` | Reads a papyrus-log-check JSON report and writes marks for the steps with `log:` ids (an existing marks file is replaced only with `--force`). Import them on the page, then Export and give that file to `import` (the marks file alone holds none of the page's marks). |
 | `sf-test-plan rules PLAN [--out FILE] [--from FILE] [--prefix TEXT] [--plugin NAME] [--force]` | Writes a starter papyrus-log-check rule file with a rule for each `log:` id in the plan, or adds the missing ids to the rule file you already have. |
@@ -127,7 +127,7 @@ The whole format, every warning and every file sf-test-plan reads or writes are 
 | `sf-test-plan check-build PLAN --built ZIP [--tested ZIP] [--pins FILE] [--json]` | Says whether the plan's tested zip holds the same plugins, scripts and other files as a new build. |
 | `sf-test-plan ngplus --base FILE --order FILE --out FILE PLAN...` | Writes one shared New Game+ plan from several mods' plans. |
 
-`edit` also takes `--rules` and `--style`, as `check` does. Every command also takes `--verbose` and `--log FILE`. The log file must not be one of the command's own files (the plan, its results file, a report, marks, pins or rule file, a zip or `--out`): such a `--log` is refused with exit 2 before anything is written. The exit codes are:
+`edit` also takes `--rules` and `--style`, as `check` does. Every command also takes `--verbose` and `--log FILE`. The log file must not be one of the command's own files (a plan or its results file, the group file, a report, a marks, pins, rule, style or order file, a zip, or a file the command writes, such as `--out` or an `--assets` file): such a `--log` is refused with exit 2 before anything is written. The exit codes are:
 
 | Exit code | Meaning |
 |---|---|

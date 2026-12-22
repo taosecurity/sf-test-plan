@@ -192,6 +192,17 @@ class EditTests(unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         self.assertIn("works.\n  smoke: yes\n  note: n\n", self.read())
 
+    def test_smoke_line_gets_the_indent_of_the_key_lines(self):
+        # a wrapped line of step text may be indented deeper than the check's own key lines
+        for body, want in ((["      wraps here.", "  Expect: it works."], "  smoke: yes"),
+                           (["      Tip: wraps here.", "  Expect: it works."], "  smoke: yes"),
+                           (["      wraps here.", "\tExpect: it works."], "\tsmoke: yes"),
+                           (["    wraps here."], "    smoke: yes")):
+            self.write(["# L", "run: a", "", "## 1 A", "- [ ] Do a long thing that"] + body)
+            code, out, err = self.smoke("--add", "1.1", "--write")
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(self.read().splitlines()[-1], want, body)
+
     def test_smoke_refusals(self):
         self.write()
         before = self.read()
@@ -204,6 +215,33 @@ class EditTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("already", out)
         self.assertEqual(self.read(), before)
+
+    def test_a_plan_with_a_second_name_is_not_written(self):
+        self.write()
+        before = self.read()
+        os.link(self.plan, os.path.join(self.dir, "Other.testplan.md"))
+        for argv in (("smoke", self.plan, "--add", "1.2"), ("insert", self.plan, self.group, "--before", "3")):
+            code, out, err = run("edit", *argv)
+            self.assertEqual(code, 0, out + err)
+            code, out, err = run("edit", *argv, "--write")
+            self.assertEqual(code, 2, out + err)
+            self.assertIn(f"The plan {self.plan} is a hard link", err)
+            self.assertEqual(self.read(), before)
+        os.remove(os.path.join(self.dir, "Other.testplan.md"))
+        self.assertEqual(self.smoke("--add", "1.2", "--write")[0], 0)
+
+    def test_two_byte_order_marks_get_one_answer(self):
+        self.write(bom="\ufeff\ufeff")
+        before = self.read()
+        want = f"sf-test-plan: {self.plan} starts with two byte order marks"
+        for argv in (("check", self.plan), ("build", self.plan), ("edit", "smoke", self.plan, "--add", "1.2", "--write"),
+                     ("edit", "insert", self.plan, self.group, "--before", "3", "--write")):
+            code, out, err = run(*argv)
+            self.assertEqual((code, out), (2, ""), argv)
+            self.assertTrue(err.startswith(want), err)
+        self.assertEqual(self.read(), before)
+        self.write(bom="\ufeff")
+        self.assertEqual(run("check", self.plan)[0], 0)
 
     def test_smoke_line_with_a_comment_is_left_to_the_user(self):
         self.write(["# L", "run: a", "", "## 1 A", "- [ ] Do it.", "  smoke: yes <!-- why -->"])

@@ -9,7 +9,7 @@ import logging
 import re
 
 from . import builds, parse
-from .model import Check, Plan, SetupError
+from .model import CHECK_KEYS, Check, Plan, SetupError
 
 log = logging.getLogger("sf-test-plan")
 
@@ -151,7 +151,9 @@ def _set_smoke(lines: list[str], c: Check, on: bool, eol: str, path: str) -> Non
         line = lines[n - 1]
         lines[n - 1] = line[:line.index(":") + 1] + " yes" + _ending(line)
         return
-    indent = next((m.group(0) for n, _ in c.body if (m := re.match(r"[ \t]{2,}|\t[ \t]*", lines[n - 1]))), "  ")
+    # a key line's indent first: a wrapped line of text may be indented deeper
+    body = sorted(c.body, key=lambda b: b[1] not in CHECK_KEYS)
+    indent = next((m.group(0) for n, _ in body if (m := re.match(r"[ \t]{2,}|\t[ \t]*", lines[n - 1]))), "  ")
     new = f"{indent}smoke: yes"
     # before the first key line after the Expect text; else after the check's last line
     at = next((n - 1 for n, key in c.body if key in ("log", "logcheck", "note", "id")), None)
