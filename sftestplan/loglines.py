@@ -423,5 +423,6 @@ def report(rule_file: dict, folders: list[str], found: Found) -> list[str]:
                 out.append("  no match with the sample values. The lines that share the most text with it, closest first:")
                 out += [f"    {x.where}: {x.show()}" for x in near]
             else:
-                out.append("  no match with the sample values, and no line shares a word with it")
+                out.append("  no match with the sample values, and no line shares a word with it"
+                           + (" besides the prefix" if common else ""))
     return [one_line(x) if x else x for x in out]

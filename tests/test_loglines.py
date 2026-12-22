@@ -217,8 +217,11 @@ class CheckTests(Folder):
         self.assertEqual(code, 0)
         self.assertIn("no match with the sample values. The lines that share the most text with it, closest first:\n"
                       "    LampScript.A: LAMP: state {String} by hand\n", out)
-        self.assertIn("expect r2: LAMP: other\n  no match with the sample values, and no line shares a word with it", out)
+        self.assertIn("expect r2: LAMP: other\n  no match with the sample values, and no line shares a word with it besides the "
+                      "prefix\n", out)
         self.assertIn("0 errors, 0 warnings", out)
+        _, out, _ = self.check("other", prefix="")
+        self.assertIn("expect r1: other\n  no match with the sample values, and no line shares a word with it\n", out)
 
     def test_the_version_is_tried_for_a_text(self):
         self.case("a log function that nothing calls")
