@@ -6,7 +6,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 TOOL = "sf-test-plan"
-VERSION = "0.7.0"
+VERSION = "0.6.1"
 TOOL_ID = f"{TOOL} {VERSION}"
 URL = "https://github.com/taosecurity/sf-test-plan"
 

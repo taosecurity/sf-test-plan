@@ -15,13 +15,10 @@ declared member order (through its debug "structorder" entry).
 
 Reads PEX 3.9 (Fallout 4) and 3.12 (Starfield) little-endian scripts. Anything else raises PexError, and the
 caller then compares the bytes instead.
-
-scripts() reads the same file and returns its functions with their code, for loglines.py.
 """
 from __future__ import annotations
 
 import struct
-from dataclasses import dataclass, field
 
 # opcode: (name, fixed argument count, variadic). Variadic ops are followed by an int count and that many args.
 OPCODES = {
@@ -47,25 +44,6 @@ OPCODES = {
 
 class PexError(Exception):
     pass
-
-
-@dataclass
-class Function:
-    """One function's code as scripts() returns it. Argument values are written as in the listing ("ident:x",
-    "str:'text'", "int:5"), but every name is as it is in the file (temporary variables aren't renamed)."""
-    script: str
-    name: str
-    params: list[tuple[str, str]]               # (name, type)
-    locals: list[tuple[str, str]]
-    code: list[tuple[str, list[str]]]           # (instruction, arguments)
-
-
-@dataclass
-class Script:
-    name: str
-    parent: str
-    variables: dict[str, str] = field(default_factory=dict)     # name: type
-    functions: list[Function] = field(default_factory=list)     # every state's functions, and the properties' own
 
 
 def text(raw: bytes) -> str:
@@ -140,10 +118,9 @@ class _Reader:
         raise PexError(f"unknown value type {t} at byte {self.p - 1}")
 
 
-def _function(r: _Reader, indent: str, script: Script, fname: str) -> list[str]:
+def _function(r: _Reader, indent: str) -> list[str]:
     head = f"{indent}returns {r.sref()}  doc {r.sref()!r}  userflags {r.u32():#x}  flags {r.u8():#x}"
-    param_list = [(r.sref(), r.sref()) for _ in range(r.u16())]
-    params = [f"{indent}param {n} : {ty}" for n, ty in param_list]
+    params = [f"{indent}param {r.sref()} : {r.sref()}" for _ in range(r.u16())]
     local_list = [(r.sref(), r.sref()) for _ in range(r.u16())]
     code = []
     for _ in range(r.u16()):
@@ -158,7 +135,6 @@ def _function(r: _Reader, indent: str, script: Script, fname: str) -> list[str]:
                 raise PexError(f"a variadic count is {count} at byte {r.p}")
             args += [r.value() for _ in range(int(count[4:]))]
         code.append((name, args))
-    script.functions.append(Function(script.name, fname, param_list, local_list, code))
     rename: dict[str, str] = {}
     for _, args in code:
         for a in args:
@@ -177,16 +153,6 @@ def _function(r: _Reader, indent: str, script: Script, fname: str) -> list[str]:
 
 def listing(data: bytes) -> list[str]:
     """The script's listing (see the module text). Raises PexError for anything it can't read in full."""
-    return _read(data)[0]
-
-
-def scripts(data: bytes) -> list[Script]:
-    """The scripts in the file (the compiler writes one), with their code. Raises PexError as listing() does."""
-    return _read(data)[1]
-
-
-def _read(data: bytes) -> tuple[list[str], list[Script]]:
-    found: list[Script] = []
     r = _Reader(data)
     if r.u32() != 0xFA57C0DE:
         raise PexError("not a little-endian PEX script")
@@ -222,9 +188,7 @@ def _read(data: bytes) -> tuple[list[str], list[Script]]:
         oname = r.sref()
         size = r.u32()
         start = r.p
-        script = Script(oname, r.sref())
-        found.append(script)
-        out.append(f"object {oname} extends {script.parent!r}")
+        out.append(f"object {oname} extends {r.sref()!r}")
         out.append(f"  doc {r.sref()!r}  const {r.u8()}  userflags {r.u32():#x}  autostate {r.sref()!r}")
         structs = []
         for _ in range(r.u16()):
@@ -238,7 +202,6 @@ def _read(data: bytes) -> tuple[list[str], list[Script]]:
         for _ in range(r.u16()):
             vname, vtype, vflags = r.sref(), r.sref(), r.u32()
             vval, vconst = r.value(), r.u8()
-            script.variables[vname] = vtype
             variables.append(f"  variable {vname} : {vtype}  flags {vflags:#x} = {vval}  const {vconst}")
         guards = [f"  guard {r.sref()}" for _ in range(r.u16())] if with_guards else []
         properties = []
@@ -249,17 +212,14 @@ def _read(data: bytes) -> tuple[list[str], list[Script]]:
                 block.append(f"    autovar {r.sref()}")
             else:
                 if pfl & 1:
-                    block += ["    get"] + _function(r, "      ", script, f"{pname}.get")
+                    block += ["    get"] + _function(r, "      ")
                 if pfl & 2:
-                    block += ["    set"] + _function(r, "      ", script, f"{pname}.set")
+                    block += ["    set"] + _function(r, "      ")
             properties.append(block)
         states = []
         for _ in range(r.u16()):
             block = [f"  state {r.sref()!r}"]
-            funcs = []
-            for _ in range(r.u16()):
-                fname = r.sref()
-                funcs.append([f"    function {fname}"] + _function(r, "      ", script, fname))
+            funcs = [[f"    function {r.sref()}"] + _function(r, "      ") for _ in range(r.u16())]
             for f in sorted(funcs):
                 block += f
             states.append(block)
@@ -272,4 +232,4 @@ def _read(data: bytes) -> tuple[list[str], list[Script]]:
             raise PexError(f"object {oname} read {r.p - start} bytes but its size field says {size}")
     if r.p != len(data):
         raise PexError(f"{len(data) - r.p} unread bytes at the end")
-    return out + debug, found
+    return out + debug

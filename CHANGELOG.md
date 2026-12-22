@@ -1,29 +1,8 @@
 # Changelog
 
-## 0.7.0 (unreleased)
+## 0.6.1 (unreleased)
 
-This release lets you compare your log rules with the lines your compiled scripts write, and fixes six small problems.
-
-### What's new
-
-- `check --rules FILE --scripts DIR` lists the Papyrus log lines of the compiled scripts (`.pex`) in a folder beside each rule of the rule file. It only lists: it adds no problem, never changes the exit code, and never says that a rule is wrong. A rule with no line in the list can still be right. FORMAT.md section 9 says how the lines are read and what they leave out.
-
-### Example
-
-A made-up mod with two scripts, and a rule that names a true or false value in one letter case:
-
-    > sf-test-plan check Lamp.testplan.md --rules Lamp.logrules.json --scripts Scripts
-    Lamp.testplan.md: 1 groups, 2 checks, 0 smoke; 0 errors, 0 warnings
-
-    Log lines of 2 compiled scripts in Scripts: 2
-    Each rule is shown with the lines it can match. Nothing here says that a rule is wrong: compare them yourself. {Int}, {Bool} and the like stand for a value, and {...} for a text that wasn't followed. The game can write a {Bool} as True or as true.
-
-    expect started: Lamp: started
-      matches LampQuest.OnQuestInit: Lamp: started
-
-    expect lit: Lamp: oil \d+ indoors True
-      matches LampQuest.Light: Lamp: oil {Int} indoors {Bool}
-        with [12:00:00] Lamp: oil 1 indoors True  (but not when the game writes true instead of True)
+This release fixes six small problems.
 
 ### Fixes
 

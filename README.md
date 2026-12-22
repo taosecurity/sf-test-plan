@@ -41,7 +41,7 @@ Broken.testplan.md: 3 groups, 6 checks, 5 smoke; 1 errors, 0 warnings
 ## Install (two minutes)
 
 1. Install Python 3.11 or newer from [python.org](https://www.python.org/downloads/). On the first screen of the installer, tick **Add python.exe to PATH**. To check that it worked, open a new Command Prompt and type `python --version`. It should print a version number. (sf-test-plan is tested on Python 3.11 and 3.13 on Windows and Linux.)
-2. Download `sf-test-plan-0.7.0.zip` from the [releases page](https://github.com/taosecurity/sf-test-plan/releases) and unpack it anywhere.
+2. Download `sf-test-plan-0.6.1.zip` from the [releases page](https://github.com/taosecurity/sf-test-plan/releases) and unpack it anywhere.
 3. Open the unpacked folder in File Explorer, click the address bar at the top, type `cmd` and press Enter. A Command Prompt window opens in that folder, ready for the commands below.
 4. Build the example page with `sf-test-plan build examples\Beacon.testplan.md`, as in the Example above, and open `examples\Beacon.testplan.html` in your browser.
 
@@ -115,7 +115,7 @@ The whole format, every warning and every file sf-test-plan reads or writes are 
 | Command | What it does |
 |---|---|
 | `sf-test-plan build PLAN [--out PAGE] [--rules FILE] [--style FILE]` | Checks the plan and writes the page (default: the plan's name with `.html`). |
-| `sf-test-plan check PLAN [--rules FILE] [--scripts DIR] [--style FILE]` | Checks the plan for mistakes without writing anything. With `--rules`, it also checks every `log:` id against a papyrus-log-check rule file. With `--scripts`, it also lists your compiled scripts' log lines beside each rule (needs `--rules`). With `--style`, it also checks your own writing rules. |
+| `sf-test-plan check PLAN [--rules FILE] [--style FILE]` | Checks the plan for mistakes without writing anything. With `--rules`, it also checks every `log:` id against a papyrus-log-check rule file. With `--style`, it also checks your own writing rules. |
 | `sf-test-plan edit insert PLAN GROUP --before HEADING [--write]` | Puts a new group before a heading. Without `--write` it only prints the change. |
 | `sf-test-plan edit smoke PLAN [--add IDS] [--remove IDS] [--write]` | Adds or removes `smoke: yes` on the named checks. Separate ids with commas (`1.2,3.1`), or with spaces inside quotes (`"1.2 3.1"`). Without `--write` it only prints the change. |
 | `sf-test-plan import MARKS --plan PLAN` | Adds a marks file (from the page's Export button) to `<plan>.results.json` as one results row, and prints the tally. Build again to show it on the page. |
@@ -145,32 +145,6 @@ The whole format, every warning and every file sf-test-plan reads or writes are 
 > sf-test-plan check examples\Beacon.testplan.md --rules examples\Beacon.logrules.json
 examples\Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 0 warnings
 ```
-
-With `--scripts` and the folder that holds your mod's compiled scripts (`.pex`), `check` also shows each rule beside the log lines those scripts can write, so you can spot a rule whose text differs from the script's. The exit code stays the plan's. Here a made-up mod with two scripts has a rule that expects `True`:
-
-```
-> sf-test-plan check Lamp.testplan.md --rules Lamp.logrules.json --scripts Scripts
-Lamp.testplan.md: 1 groups, 2 checks, 0 smoke; 0 errors, 0 warnings
-
-Log lines of 2 compiled scripts in Scripts: 2
-Each rule is shown with the lines it can match. Nothing here says that a rule is wrong: compare them yourself. {Int}, {Bool} and the like stand for a value, and {...} for a text that wasn't followed. The game can write a {Bool} as True or as true.
-
-expect started: Lamp: started
-  matches LampQuest.OnQuestInit: Lamp: started
-
-expect lit: Lamp: oil \d+ indoors True
-  matches LampQuest.Light: Lamp: oil {Int} indoors {Bool}
-    with [12:00:00] Lamp: oil 1 indoors True  (but not when the game writes true instead of True)
-```
-
-Its limits:
-
-- It never says that a rule is wrong, and a rule with no line in the list can still be right, for example when the line comes from another mod or the game.
-- A text that was set in more than one place shows as `{...}`, and a text that a function returns as `{String}`. Only simple sample values are tried, so a rule that names one value (`stage 205`) shows the closest lines instead of a match.
-- Own logs (`Debug.TraceUser`, `Debug.TraceLog`) and a log function called by a name held in a variable aren't listed.
-- Scripts inside a `.ba2` archive must be extracted first, and a release compile (`-release`) has no log lines at all.
-
-FORMAT.md section 9 has the rest.
 
 ### edit
 
@@ -481,7 +455,7 @@ This is what `--verbose` prints for the example plan:
 
 ```
 > sf-test-plan check examples\Beacon.testplan.md --verbose
-[verbose] sf-test-plan 0.7.0, Python 3.13.15, args ['check', 'examples\\Beacon.testplan.md', '--verbose']
+[verbose] sf-test-plan 0.6.1, Python 3.13.15, args ['check', 'examples\\Beacon.testplan.md', '--verbose']
 [verbose] read plan examples\Beacon.testplan.md (1356 characters)
 [verbose] parsed examples\Beacon.testplan.md: title 'Beacon Mod test plan', run 'beacon-0.1.0', 2 setup items, 3 groups, 6 checks (5 smoke), 0 problems
 [verbose]   group 1 'Install and load' (line 13): 1.1 smoke, 1.2 smoke
@@ -506,14 +480,13 @@ These are known and left as they are, because they need an unusual setup or have
 - In a smoke round the page's tally leaves unmarked deep checks out, while `import` counts them as not run. This is deliberate.
 - A `--pins` key is the file name without its folder (a key written with its folder is cut to the file name), so two same-named files in different folders share one pin, and only one of them can be accepted.
 - In one marks file that holds the same id twice (only a hand-merged file does), a newer log mark listed before an older page mark wins.
-- `check --scripts` compares by simple sample values only, so it can't judge a rule; its limits are listed under [build and check](#build-and-check).
 - A path typed with the Windows long-path prefix (`\\?\C:\...`) is not matched with its plain spelling of the same file, so the check that an output is not an input can miss it.
 
 ## For developers
 
 GitHub Actions runs the unit tests on Windows and Linux with Python 3.11 and 3.13. It also checks that both systems build the same release zip, and it runs the page test with Chrome on Windows.
 
-- **Release:** pushing a version tag (`v0.7.0`, say) makes GitHub Actions build the zip and its `.sha256` file from the tag with `build_release.py --tag`, once every test job has passed, and publish the release with the CHANGELOG entry as its text. Nobody uploads a release by hand. Locally, `python -I build_release.py` builds the same zip from the last commit.
+- **Release:** pushing a version tag (`v0.6.1`, say) makes GitHub Actions build the zip and its `.sha256` file from the tag with `build_release.py --tag`, once every test job has passed, and publish the release with the CHANGELOG entry as its text. Nobody uploads a release by hand. Locally, `python -I build_release.py` builds the same zip from the last commit.
 - **Unit tests:** `python -I -m unittest discover -s tests`.
 - **Page test:** `node tests\page_test.mjs <page.html> [screenshots folder]` tests the page's script in a browser. It needs Node 22 or newer (for its built-in WebSocket) and Google Chrome on Windows.
 - **Chrome settings:** set `CHROME_PATH` if Chrome is somewhere else. Set `TP_CDP_WAIT` (1 to 600 seconds, default 30) to wait longer for Chrome to start. The test runs Chrome headless with the profile folder `%LOCALAPPDATA%\HeadlessChromeProfile`.
