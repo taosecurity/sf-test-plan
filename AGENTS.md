@@ -56,6 +56,9 @@ It prints `examples/Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 0
       python -I sf_test_plan.py edit insert MyMod.testplan.md group.md --before "3 Save and load"
       python -I sf_test_plan.py edit smoke MyMod.testplan.md --add 2.2 --remove 1.2 --write
 
+  Put several ids in quotes (`--add "1.2,3.1"`): without the quotes, Windows PowerShell reads the 1.10 of a list
+  as 1.1, so the wrong check changes.
+
   `group.md` holds one `## <number> <title>` group and its checks. Pick a number no group has had under this `run:`,
   deleted groups included: `edit` can't see a plain pass or skip in the results, and the page would show the old
   marks on the new checks. Exit 1 means the plan would have an error and exit 2 means the edit is refused; neither

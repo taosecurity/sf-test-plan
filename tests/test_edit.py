@@ -207,7 +207,7 @@ class EditTests(unittest.TestCase):
     def test_a_list_of_ids_is_shown_in_quotes(self):
         # without the quotes, Windows PowerShell 5.1 hands 1.10,3.1 over as 1.1,3.1, and the wrong check changes
         texts = {"--help": run("edit", "smoke", "--help")[1]}
-        for name in ("README.md", "FORMAT.md"):
+        for name in ("README.md", "FORMAT.md", "AGENTS.md"):
             with open(os.path.join(ROOT, name), encoding="utf-8") as f:
                 texts[name] = f.read()
         for name, text in texts.items():

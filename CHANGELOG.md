@@ -25,8 +25,8 @@ A made-up plan has a step that wraps onto a deeper line. The new `smoke: yes` no
 - `edit smoke --add` gives the new line the indent of the check's other key lines, also when a wrapped step line is indented deeper. 0.6.0 has this problem.
 - `edit --write` now refuses a plan that is a hard link (the same file has a second name), because the other name kept the old text without a word. 0.6.0 has this problem.
 - A plan that starts with two byte order marks is now refused (exit 2) by every command that reads a plan, with a message that says to save it without one. In 0.6.0, `check` accepted such a plan and `edit` then reported that it had no title. 0.5.2's `check` accepted it too, so a plan that passed before can be refused now.
-- README, FORMAT.md and `--help` now say to put several ids for `--add` or `--remove` in quotes, such as `"1.2,3.1"`. Without the quotes, Windows PowerShell 5.1 reads the 1.10 of a list as 1.1, so the wrong check changes. 0.6.0's docs did not say so.
-- README now names every file that `--log` refuses, the group file of `edit insert` among them. 0.6.0's list left it out.
+- README, FORMAT.md, AGENTS.md and `--help` now say to put several ids for `--add` or `--remove` in quotes, such as `"1.2,3.1"`. Without the quotes, Windows PowerShell 5.1 reads the 1.10 of a list as 1.1, so the wrong check changes. 0.6.0's docs did not say so.
+- README's list of the command's own files that `--log` refuses is now complete. 0.6.0's list left out some, such as the group file of `edit insert`.
 
 ## 0.6.0 (2026-12-22)
 
