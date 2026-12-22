@@ -1,5 +1,14 @@
 # sf-test-plan: audits
 
+## Release review of 0.6.1 (2026-12-22)
+
+- Code review (`/code-review high --include-pre-existing --include-nits`) of the release diff, v0.6.0 onward, in five rounds on Opus. The two flags also show findings that are older than the change or minor. The rounds had 15, 10, 8, 7 and 4 findings, and 4, 2, 2, 2 and 0 of them were blocking. Round 5 was clean (0 blocking) on 1fc9404.
+- All the blocking problems of rounds 1 and 2 were in `check --scripts`, an option that listed the log lines of a mod's compiled scripts beside each log rule. It showed good rules as "no match", so it was taken out at 1be2f72 and isn't part of 0.6.1.
+- The blocking problems of rounds 3 and 4 were all in the docs. README, FORMAT.md and `--help` (fixed at bcaf8e3) and AGENTS.md (fixed at 1fc9404) showed several check ids without quotes, and Windows PowerShell 5.1 reads the 1.10 of such a list as 1.1, so the wrong check changed. Each of these two fixes has a test that failed first. The CHANGELOG also said too much about which text stays unchanged and which files README lists; both texts were corrected.
+- Security review (`/security-review`): round 1 on v0.6.0..1fc9404 was clean (0 findings).
+- Fixed from the 0.6.0 section below: control characters, such as those of a wrong `smoke:` value, are now shown as escapes in problem messages and error lines.
+- Left as they are, since they need a file made by hand or an unusual setup: `import`, `logs`, `ngplus`, `--verbose` and the summary line print some text of a file, or its path, as it is; `rules --force`, `ngplus` and `import` replace one name of a hard-linked file without saying so; a dry run doesn't warn that a hard-linked plan will be refused; and `edit smoke --add` takes a wrapped line's indent when the check's key lines have none.
+
 ## Release review of 0.6.0 (2026-12-22)
 
 - Code review (`/code-review high`) of the release diff, v0.5.2 onward, in seven rounds on Opus. Rounds 1 to 6 found 9, 12, 5, 1, 1 and 2 blocking problems, and round 7 was clean (0 blocking) on ee353fc.
