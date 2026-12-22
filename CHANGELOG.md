@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.7.0 (unreleased)
+
+This release lets you compare your log rules with the lines your compiled scripts write, and fixes six small problems.
+
+### What's new
+
+- `check --rules FILE --scripts DIR` lists the Papyrus log lines of the compiled scripts (`.pex`) in a folder beside each rule of the rule file. It only lists: it adds no problem, never changes the exit code, and never says that a rule is wrong. A rule with no line in the list can still be right. FORMAT.md section 9 says how the lines are read and what they leave out.
+
+### Example
+
+A made-up mod with two scripts, and a rule that names a true or false value in one letter case:
+
+    > sf-test-plan check Lamp.testplan.md --rules Lamp.logrules.json --scripts Scripts
+    Lamp.testplan.md: 1 groups, 2 checks, 0 smoke; 0 errors, 0 warnings
+
+    Log lines of 2 compiled scripts in Scripts: 2
+    Each rule is shown with the lines it can match. Nothing here says that a rule is wrong: compare them yourself. {Int}, {Bool} and the like stand for a value, and {...} for a text that wasn't followed. The game can write a {Bool} as True or as true.
+
+    expect started: Lamp: started
+      matches LampQuest.OnQuestInit: Lamp: started
+
+    expect lit: Lamp: oil \d+ indoors True
+      matches LampQuest.Light: Lamp: oil {Int} indoors {Bool}
+        with [12:00:00] Lamp: oil 1 indoors True  (but not when the game writes true instead of True)
+
+### Fixes
+
+- Problem messages and error lines now show control characters, such as an escape code from a plan, as escapes like `\u001b`. A message with ordinary text is unchanged. 0.6.0 and 0.5.2 have this problem.
+- `edit smoke --add` gives the new line the indent of the check's other key lines, also when a wrapped step line is indented deeper. 0.6.0 has this problem.
+- `edit --write` now refuses a plan that is a hard link (the same file has a second name), because the other name kept the old text without a word. 0.6.0 has this problem.
+- A plan that starts with two byte order marks is now refused (exit 2) by every command that reads a plan, with a message that says to save it without one. In 0.6.0, `check` accepted such a plan and `edit` then reported that it had no title. 0.5.2's `check` accepted it too, so a plan that passed before can be refused now.
+- README and `--help` now say that several ids are given to `--add` and `--remove` with commas, or with spaces inside quotes, and FORMAT.md says the same. 0.6.0's did not.
+- README now names every file that `--log` refuses, the group file of `edit insert` among them. 0.6.0's list left it out.
+
 ## 0.6.0 (2026-12-22)
 
 This release changes a test plan by command.

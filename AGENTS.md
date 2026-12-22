@@ -1,7 +1,7 @@
 # AGENTS.md: sf-test-plan for AI assistants
 
 Plain steps for an AI assistant helping someone use sf-test-plan. Every command here was run once on sf-test-plan
-0.6.0 before release. The [README](README.md) has the full description and [FORMAT.md](FORMAT.md) the exact formats.
+0.7.0 before release. The [README](README.md) has the full description and [FORMAT.md](FORMAT.md) the exact formats.
 
 ## 1. What it is for
 
@@ -21,12 +21,12 @@ it for automated tests, and don't treat its results as proof a mod is safe: it r
 
 ## 3. Install
 
-Download `sf-test-plan-0.6.0.zip` from https://github.com/taosecurity/sf-test-plan/releases and check it against the
+Download `sf-test-plan-0.7.0.zip` from https://github.com/taosecurity/sf-test-plan/releases and check it against the
 `.sha256` file:
 
-    certutil -hashfile sf-test-plan-0.6.0.zip SHA256
+    certutil -hashfile sf-test-plan-0.7.0.zip SHA256
 
-On Linux or macOS: `sha256sum -c sf-test-plan-0.6.0.zip.sha256`. Unpack it anywhere. The commands below run from
+On Linux or macOS: `sha256sum -c sf-test-plan-0.7.0.zip.sha256`. Unpack it anywhere. The commands below run from
 the unpacked folder; `python -I sf_test_plan.py` works everywhere, `.\sf-test-plan.cmd` (Windows, with the `.\`) and
 `./sf-test-plan` (Linux, macOS) are short forms.
 
@@ -45,6 +45,14 @@ It prints `examples/Beacon.testplan.md: 3 groups, 6 checks, 5 smoke; 0 errors, 0
 - Check a plan after editing it (fix every `error`; `warning`s are advice):
 
       python -I sf_test_plan.py check MyMod.testplan.md
+
+- Compare a rule file's patterns with the log lines the compiled scripts (`.pex`) can write, when the user has both:
+
+      python -I sf_test_plan.py check MyMod.testplan.md --rules MyMod.logrules.json --scripts Scripts
+
+  It lists the lines beside each rule and judges nothing, and the exit code stays the plan's. Don't tell the user
+  that a rule is wrong because no line matches it: FORMAT.md section 9 says what the list leaves out. Scripts inside a
+  `.ba2` must be extracted first. `--scripts` needs `--rules`.
 
 - Build the page (writes `MyMod.testplan.html` next to the plan):
 
@@ -146,7 +154,7 @@ Run `check` after every edit and fix what it reports before building.
 | Command | Reads | Writes |
 |---|---|---|
 | `build` | the plan; `<plan>.results.json` if present; `--rules` file if given | the page (`--out`, default `<plan>.html`; never the plan, the results file or the `--rules` file, and refuses an output that is a symbolic link, a read-only file or not a regular file) |
-| `check` | the plan; `--rules` file if given | nothing |
+| `check` | the plan; `--rules` and `--style` files if given; with `--scripts`, the `.pex` files in those folders and subfolders | nothing |
 | `edit` | the plan; the group file (`insert`); the plan's results file; `--rules` and `--style` files if given | the plan, only with `--write` (refuses a symbolic link, a hard link, a read-only file or not a regular file) |
 | `import` | a marks file; the plan; the results file | `<plan>.results.json` (new row first) |
 | `logs` | a papyrus-log-check JSON report; the plan | a marks file (`--out`, default `<report>.marks.json`; never the plan, the report or the results file; an existing file is replaced only with `--force`; and refuses an output that is a symbolic link, a read-only file or not a regular file) |

@@ -215,3 +215,43 @@ A Log check (rule 12) with `log:` ids gets one printed line, `<id> log check PAS
 - The ids in a results file are read from the `notes` of each row that has the plan's `run`, or no `run`, in the form `import` writes (`2.1 fail: ...; 3.1: ...`). An id written some other way isn't seen. `import` names only the fails and the checks with a note, so a plain pass or skip isn't seen either. Don't give a new group the number of a group you deleted under the same `run:`: the page keeps marks by `run:` and id, so it would show the old marks on the new checks.
 - With `--write`, a plan that is a symbolic link, a hard link (the same file has a second name, which would keep the old text), read-only or not a regular file is refused (exit 2).
 - Exit codes: 0 written, a dry run, or nothing to change; 1 the new plan would have errors; 2 bad input or a refused edit.
+
+## 9. Log lines of compiled scripts (`check --scripts`)
+
+`sf-test-plan check <plan> --rules <file> --scripts <folder>` lists the Papyrus log lines of compiled scripts (`.pex`) beside each rule of the rule file, so you can compare them by eye. `--scripts` can be repeated, and each folder is read with its subfolders. It needs `--rules`. It adds no problem and never changes the exit code, which stays the plan's (section 1). It writes nothing but the `--log` file, when you ask for one.
+
+Exit 2, with nothing printed but the reason: `--scripts` without `--rules`; a rule file with a `logs` field (its rules are for other logs than the Papyrus log); and a `--scripts` folder that isn't there, can't be opened or holds no `.pex` file.
+
+### How the lines are read
+
+- A line is read for each call of `Debug.Trace`, `Debug.TraceConditional`, `Debug.TraceConditionalGlobal` or `Debug.TraceAndBox`, and of `Debug.TraceStack`, `Debug.TraceFunction` or `Debug.TraceSelf`, whose lines have `{...}` around the script's text because the game adds text of its own. Other calls, `Debug.TraceUser`, `Debug.TraceLog` and `Debug.Notification` among them, give no line.
+- Fixed text is kept, joined the way the script joins it. A value is shown as its type, such as `{Int}`, `{Bool}` or `{Actor}`.
+- A text is followed back only while one instruction can have set it. A text that was set in more than one place is `{...}`, and a text that a function returns, or that a property or script variable holds, is `{String}`.
+- When the text comes in through a parameter, as with a log function of your own, there is one line for each call of that function that can run it, also from another script.
+- A line break in the text starts a new line, because papyrus-log-check reads each line of a log on its own.
+- A line is named `Script.Function`. A line that is there twice is shown once.
+- When two files hold a script of the same name with different code, the first one read counts, and the other is named under "Not read".
+
+### How the report reads
+
+After the plan's own report come the number of scripts and lines, then one block for each `expect` rule and each `forbid` rule of the rule file. `{version}` in a rule's `re` stands for the file's `version`, and each `re` is tried as a Python regular expression. Every line the rule matches is shown, and under a line with a value, the sample text that matched.
+
+The samples are simple values: `True` and `False` for a `{Bool}`, `1` and `0` for an `{Int}`, `1.000000` and `0.000000` for a `{Float}`, the text `text` or nothing for a `{String}` or `{...}` (and the rule file's `version`), and `[Actor <Name (01000800)>]` or `None` for an object. A call's first line has `[12:00:00] ` in front, as the game writes the time. A rule that matches a `{Bool}` written only one way gets the note `but not when the game writes true instead of True` (or the other way round).
+
+A rule that no sample matches shows up to three lines that share the most text with it, closest first. The words of the rule file's `prefix` don't count. A rule whose `re` can't be read is "not tried", and an entry without a `re` text is "skipped".
+
+A script that can't be read, or a subfolder that can't be opened, is named under "Not read" with the reason, and its lines are missing from the list. Control characters are shown as escapes.
+
+### Limits
+
+The report never says that a rule is wrong, and a rule with no line here can still be right:
+
+- `{...}` is a text that was set in more than one place, and a text that a function returns is `{String}`.
+- Only simple sample values are tried, so a rule that names one value (`stage 205`) shows the closest lines instead of a match.
+- The time is tried as `[12:00:00] ` in front of a call's first line.
+- Own logs (`Debug.TraceUser`, `Debug.TraceLog`) aren't listed.
+- A log function that is called by a name held in a variable (`CallFunction(sName, ...)`) isn't seen as a call.
+- Scripts inside a `.ba2` archive must be extracted first.
+- The game can write fixed text in another letter case than the script has.
+- A line can come from another mod or from the game, which the scripts you give don't show.
+- A release compile (the compiler's `-release` option) takes the `Debug` calls out, so such a build has no lines. The report says so.
