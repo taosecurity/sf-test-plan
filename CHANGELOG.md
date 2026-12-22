@@ -4,6 +4,21 @@
 
 This release fixes six small problems.
 
+### Example
+
+A made-up plan has a step that wraps onto a deeper line. The new `smoke: yes` now lines up with `Expect:`. 0.6.0 put it as deep as the wrapped text.
+
+    > sf-test-plan edit smoke Lamp.testplan.md --add 1.1
+    --- Lamp.testplan.md
+    +++ Lamp.testplan.md (edited)
+    @@ -5,3 +5,4 @@
+     - [ ] Light the lamp, then walk
+           around the house.
+       Expect: the lamp stays lit.
+    +  smoke: yes
+    Lamp.testplan.md: 1 groups, 1 checks, 1 smoke; 0 errors, 0 warnings
+    Dry run: nothing was written. Add --write to make the change.
+
 ### Fixes
 
 - Problem messages and error lines now show control characters, such as an escape code from a plan, as escapes like `\u001b`. A message with ordinary text is unchanged. 0.6.0 and 0.5.2 have this problem.
